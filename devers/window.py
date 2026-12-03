@@ -49,6 +49,7 @@ from .utils import (build_app_icon, dir_size_cached, human_size, load_json,
 from .web import BrowserPage, set_url_handler
 from .widgets.sidebar import CollapsibleSidebar
 from .widgets.toast import ToastManager
+from .widgets.transfer import TransferPanel
 
 log = logging.getLogger("Devers")
 
@@ -90,6 +91,9 @@ class LauncherWindow(QMainWindow):
         self.manual_update_check = False
         self._steam_syncing = False
         self.extract_worker = None
+        self._extract_pending = False
+        self._shutting_down = False
+        self._scan_pending = False
         self.active_process = None
         self.active_game_key = None
         self.game_start_time = None
@@ -249,6 +253,9 @@ class LauncherWindow(QMainWindow):
         main.addWidget(self.sidebar)
         main.addWidget(self.content, stretch=1)
         root.addLayout(main, stretch=1)
+        self.transfer_panel = TransferPanel(self)
+        self.transfer_panel.cancel_requested.connect(self._cancel_extraction)
+        root.addWidget(self.transfer_panel)
 
         bottom = QFrame()
         bottom.setObjectName("BottomBar")
@@ -400,6 +407,7 @@ class LauncherWindow(QMainWindow):
     def _cancel_extraction(self):
         if self.extract_worker and self.extract_worker.isRunning():
             self.extract_worker.requestInterruption()
+            self.transfer_panel.cancelling()
 
     def _quit_app(self):
         self._end_session_on_quit()
@@ -409,9 +417,14 @@ class LauncherWindow(QMainWindow):
 
     def _end_session_on_quit(self):
         """Records play time without touching files while a game may run."""
+        self._shutting_down = True
+        if self.scanner is not None:
+            self.scanner.wait()
         if self.extract_worker and self.extract_worker.isRunning():
             self.extract_worker.requestInterruption()
             self.extract_worker.wait()
+        if self._extract_pending and self.temp_dir:
+            shutil.rmtree(self.temp_dir, ignore_errors=True)
         self._stop_session_timer()
         key = self.active_game_key
         if key and self.game_start_time:
@@ -830,6 +843,9 @@ class LauncherWindow(QMainWindow):
     #  LIBRARY
     # ------------------------------------------------------------------
     def scan_library(self):
+        if self.scanner is not None:
+            self._scan_pending = True
+            return
         games_dir = self.config.get("games_dir", str(GAMES_DIR))
         os.makedirs(games_dir, exist_ok=True)
         self.library_page.show_skeleton()
@@ -841,6 +857,15 @@ class LauncherWindow(QMainWindow):
         self.scanner.start()
 
     def _on_scan_done(self, manifests):
+        self.scanner.wait()
+        self.scanner.deleteLater()
+        self.scanner = None
+        if self._shutting_down:
+            return
+        if self._scan_pending:
+            self._scan_pending = False
+            self.scan_library()
+            return
         self.manifests = manifests
         cache_to_save = {}
         for key, meta in manifests.items():
@@ -1023,7 +1048,7 @@ class LauncherWindow(QMainWindow):
         }.get(ext, "dvp")
 
     def play_by_key(self, key):
-        if self.extract_worker and self.extract_worker.isRunning():
+        if self._extract_pending:
             QMessageBox.information(self, L.t("menu.play"), L.t("launch.extract_busy"))
             return
         if key not in self.manifests:
@@ -1099,10 +1124,14 @@ class LauncherWindow(QMainWindow):
         self.fav_page.set_card_progress(key, True, 0)
         self.library_page.status.setText(L.t("launch.extracting", name=name))
 
+        self._extract_pending = True
+        self.transfer_panel.begin(name)
         self.extract_worker = ExtractWorker(dvp_path, self.temp_dir)
+        self.extract_worker.transferred.connect(self.transfer_panel.update_bytes)
         self.extract_worker.progress.connect(self._on_extract_progress)
         self.extract_worker.status.connect(self.library_page.status.setText)
-        self.extract_worker.finished_extract.connect(lambda p, ok, e: self._on_extracted(p, ok, e, meta))
+        self._extract_meta = dict(meta)
+        self.extract_worker.finished_extract.connect(self._handle_extract_result)
         self.extract_worker.start()
 
     def _launch_executable(self, key, exe_path, meta, keep_temp=False):
@@ -1169,7 +1198,18 @@ class LauncherWindow(QMainWindow):
             self.library_page.set_card_progress(self.active_game_key, True, value)
             self.fav_page.set_card_progress(self.active_game_key, True, value)
 
+    def _handle_extract_result(self, path, ok, err):
+        self._on_extracted(path, ok, err, self._extract_meta)
+
     def _on_extracted(self, path, ok, err, meta):
+        if self.extract_worker:
+            self.extract_worker.wait()
+            self.extract_worker.deleteLater()
+            self.extract_worker = None
+        self._extract_pending = False
+        self.transfer_panel.finish()
+        if self._shutting_down:
+            return
         key = self.active_game_key
         self.library_page.set_card_progress(key, False)
         self.fav_page.set_card_progress(key, False)
@@ -1473,7 +1513,7 @@ class LauncherWindow(QMainWindow):
 
     def _update_running_ui(self):
         """Syncs Play/Stop buttons and the home hero with the session state."""
-        key = self.active_game_key
+        key = self.active_game_key if self.game_start_time else None
         for page_key, page in list(self.game_pages.items()):
             try:
                 page.set_running(page_key == key)

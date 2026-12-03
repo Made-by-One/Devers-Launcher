@@ -21,7 +21,11 @@ class ArchiveTests(unittest.TestCase):
     def test_extract_and_progress(self):
         self.package([("game/play.exe", b"x" * 2000000), ("readme.txt", b"ok")])
         values = []
-        extract_package(self.archive, self.output, values.append)
+        transferred = []
+        extract_package(self.archive, self.output, values.append,
+                        transferred=lambda done, total: transferred.append((done, total)))
+        self.assertEqual(transferred[0], (0, 2000002))
+        self.assertEqual(transferred[-1], (2000002, 2000002))
         self.assertEqual((self.output / "game/play.exe").stat().st_size, 2000000)
         self.assertEqual(values[0], 0)
         self.assertEqual(values[-1], 100)

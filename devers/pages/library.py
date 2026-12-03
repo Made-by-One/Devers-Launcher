@@ -141,7 +141,9 @@ class LibraryPage(Page):
 
         self.search = QLineEdit()
         self.search.setPlaceholderText(L.t("library.search_placeholder"))
-        self.search.setFixedWidth(210)
+        self.search.setMinimumWidth(140)
+        self.search.setMaximumWidth(260)
+        self.search.setClearButtonEnabled(True)
         self.search.setStyleSheet(f"""
             QLineEdit {{
                 background-color: transparent; color: {WHITE};
@@ -163,6 +165,7 @@ class LibraryPage(Page):
         self.sort_combo.addItem(L.t("library.sort.date"))
         self.sort_combo.addItem(L.t("library.sort.time"))
         self.sort_combo.addItem(L.t("library.sort.favorites"))
+        self.sort_combo.addItem(L.t("library.sort.launches"))
         self.sort_combo.setMinimumWidth(150)
         self.sort_combo.setStyleSheet(f"""
             QComboBox {{
@@ -332,7 +335,7 @@ class LibraryPage(Page):
         self.empty_host.setVisible(False)
         self.scroll.setVisible(True)
 
-        query = self.search.text().strip().lower()
+        query = self.search.text().strip().casefold().split()
         favorites = set(self.favorites_getter())
         play_times = self.play_times_getter()
         launch_counts = self.launch_counts_getter()
@@ -340,7 +343,8 @@ class LibraryPage(Page):
         items = []
         for key, meta in manifests.items():
             name = meta.get("name", key)
-            if query and query not in name.lower():
+            searchable = f"{name} {meta.get('type', '')} {meta.get('exe', '')}".casefold()
+            if query and not all(word in searchable for word in query):
                 continue
             is_steam = meta.get("type") == "steam"
             if self.filter_mode == "steam" and not is_steam:
@@ -360,6 +364,9 @@ class LibraryPage(Page):
             items.sort(key=lambda x: play_times.get(x[0], 0), reverse=True)
         elif mode == 4:
             items.sort(key=lambda x: (x[0] not in favorites, x[1].get("name", "").lower()))
+
+        elif mode == 5:
+            items.sort(key=lambda x: (-launch_counts.get(x[0], 0), x[1].get("name", "").casefold()))
 
         show_ext = self.config.get("show_extensions", False)
         wanted = {key for key, _ in items}
@@ -403,6 +410,10 @@ class LibraryPage(Page):
                 fade_in_widget(card, 280, delay=min(240, i * 24), start=0.0)
 
         self.status.setText(L.t("library.found", count=len(items)))
+        if not items:
+            self.empty_label.setText(L.t("library.no_matches"))
+            self.empty_host.show()
+            self.scroll.hide()
 
     def _apply_layout(self):
         """(Re)position existing cards for the current viewport width."""

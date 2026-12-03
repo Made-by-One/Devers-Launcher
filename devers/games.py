@@ -93,6 +93,7 @@ def find_cover_in_archive(zf):
 
 class ExtractWorker(QThread):
     progress = pyqtSignal(int)
+    transferred = pyqtSignal(object, object)
     status = pyqtSignal(str)
     finished_extract = pyqtSignal(str, bool, str)
 
@@ -105,7 +106,8 @@ class ExtractWorker(QThread):
         try:
             self.status.emit(L.t("launch.extracting", name=""))
             extract_package(self.dvp_path, self.extract_to,
-                            self.progress.emit, self.isInterruptionRequested)
+                            self.progress.emit, self.isInterruptionRequested,
+                            self.transferred.emit)
             self.finished_extract.emit(self.extract_to, True, "")
         except ExtractionCancelled:
             shutil.rmtree(self.extract_to, ignore_errors=True)

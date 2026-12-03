@@ -44,7 +44,7 @@ All settings are stored in `devers_config.json`.
 - ⌨️ **Shortcuts:**
   - `Ctrl+F` — focus search
   - `Ctrl+R` — refresh library
-  - `Ctrl+Shift+X` — cancel game extraction
+  - `Ctrl+Shift+X` — cancel game extraction (also available in the global extraction panel)
   - `Ctrl+K` — command palette
   - `Esc` — return to Home
   - `Ctrl+Q` — quit

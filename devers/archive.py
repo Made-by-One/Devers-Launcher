@@ -14,7 +14,7 @@ class ExtractionCancelled(Exception):
 
 
 def extract_package(source, destination, progress=lambda value: None,
-                    cancelled=lambda: False):
+                    cancelled=lambda: False, transferred=lambda done, total: None):
     """Extract regular files only; callers own the empty destination."""
     root = Path(destination).resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -49,6 +49,7 @@ def extract_package(source, destination, progress=lambda value: None,
         done = 0
         last = -1
         progress(0)
+        transferred(0, total)
         for info, target in entries:
             if cancelled():
                 raise ExtractionCancelled()
@@ -69,6 +70,8 @@ def extract_package(source, destination, progress=lambda value: None,
                     if value != last:
                         progress(value)
                         last = value
+                        transferred(done, total)
         if cancelled():
             raise ExtractionCancelled()
+        transferred(done, total)
         progress(100)
