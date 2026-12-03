@@ -13,9 +13,9 @@
 
 Devers is a minimal, monochrome cross-platform game launcher for local games, Steam titles and portable `.dvp` packages created with [Devers Packer](https://github.com/Made-by-One/Devers-Packer).
 
-> **Version 1.7.1** — redesigned interface and cross-platform builds. Linux and macOS support remains experimental. Version 1.7.1 fixes unreadable popup menus in the dark theme.
+> **Version 1.7.2** — redesigned interface and cross-platform builds. Linux and macOS support remains experimental. Version 1.7.2 adds bundled CA certificates for verified HTTPS requests and retains the dark popup fixes.
 
-## Interface · 1.7.1
+## Interface · 1.7.2
 
 | Area | What's new |
 | --- | --- |
@@ -65,7 +65,7 @@ python -m pip install -r requirements.txt
 python "Devers Launcher.py"
 ```
 
-Dependencies: PyQt6 6.6+ and PyQt6-WebEngine 6.6+.
+Dependencies: PyQt6 6.6+ and PyQt6-WebEngine 6.6+, and certifi.
 
 1. Add games using the library toolbar, drag and drop supported files, or import Steam games.
 2. Select a game and press **Play**.

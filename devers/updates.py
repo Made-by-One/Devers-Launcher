@@ -7,6 +7,8 @@ import re
 import sys
 import urllib.error
 import urllib.request
+
+from .network import secure_urlopen
 from pathlib import Path
 
 from PyQt6.QtCore import Qt, QThread, pyqtSignal
@@ -51,7 +53,7 @@ def fetch_latest_release() -> dict:
         GITHUB_RELEASES_API,
         headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"},
     )
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    with secure_urlopen(req, timeout=20) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     if not isinstance(data, dict):
         raise ValueError("Unexpected GitHub response")
@@ -129,7 +131,7 @@ class UpdateDownloadThread(QThread):
             )
             total = int(self.asset.get("size", 0) or 0)
             received = 0
-            with urllib.request.urlopen(req, timeout=30) as resp, open(partial, "wb") as f:
+            with secure_urlopen(req, timeout=30) as resp, open(partial, "wb") as f:
                 total = int(resp.headers.get("Content-Length") or total or 0)
                 while True:
                     chunk = resp.read(256 * 1024)

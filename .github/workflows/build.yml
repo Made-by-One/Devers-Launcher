@@ -2,8 +2,8 @@ name: Development builds
 on:
   workflow_dispatch:
     inputs:
-      publish_1_7_1:
-        description: Publish v1.7.1 release after all platform builds pass
+      publish_1_7_2:
+        description: Publish v1.7.2 release after all platform builds pass
         type: boolean
         default: false
   push:
@@ -32,24 +32,24 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libdbus-1-3 libnss3 libasound2t64
       - run: python -m pip install -r requirements.txt pyinstaller
       - if: runner.os == 'Windows'
-        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name "Devers Launcher" --icon data/icon/app.ico --add-data "data/icon:data/icon" --add-data "data/localization:data/localization" "Devers Launcher.py"
+        run: python -m PyInstaller --noconfirm --clean --collect-data certifi --windowed --onefile --name "Devers Launcher" --icon data/icon/app.ico --add-data "data/icon:data/icon" --add-data "data/localization:data/localization" "Devers Launcher.py"
       - if: runner.os != 'Windows'
-        run: python -m PyInstaller --noconfirm --clean --windowed --onedir --name "Devers Launcher" --add-data "data/icon:data/icon" --add-data "data/localization:data/localization" "Devers Launcher.py"
+        run: python -m PyInstaller --noconfirm --clean --collect-data certifi --windowed --onedir --name "Devers Launcher" --add-data "data/icon:data/icon" --add-data "data/localization:data/localization" "Devers Launcher.py"
       - if: runner.os == 'Linux'
-        run: tar -czf Devers-Launcher-1.7.1-linux.tar.gz -C dist "Devers Launcher"
+        run: tar -czf Devers-Launcher-1.7.2-linux.tar.gz -C dist "Devers Launcher"
       - if: runner.os == 'macOS'
-        run: ditto -c -k --sequesterRsrc --keepParent "dist/Devers Launcher.app" Devers-Launcher-1.7.1-macos.zip
+        run: ditto -c -k --sequesterRsrc --keepParent "dist/Devers Launcher.app" Devers-Launcher-1.7.2-macos.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Devers-Launcher-1.7.1-${{ matrix.platform }}
+          name: Devers-Launcher-1.7.2-${{ matrix.platform }}
           path: |
             dist/*.exe
-            Devers-Launcher-1.7.1-*.tar.gz
-            Devers-Launcher-1.7.1-*.zip
+            Devers-Launcher-1.7.2-*.tar.gz
+            Devers-Launcher-1.7.2-*.zip
           if-no-files-found: error
 
   release:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_1_7_1)
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_1_7_2)
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -59,22 +59,22 @@ jobs:
         with:
           path: release-assets
           merge-multiple: true
-      - name: Publish version 1.7.1
+      - name: Publish version 1.7.2
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           exe="$(find release-assets -type f -name '*.exe' -print -quit)"
-          linux="$(find release-assets -type f -name 'Devers-Launcher-1.7.1-linux.tar.gz' -print -quit)"
-          mac="$(find release-assets -type f -name 'Devers-Launcher-1.7.1-macos.zip' -print -quit)"
+          linux="$(find release-assets -type f -name 'Devers-Launcher-1.7.2-linux.tar.gz' -print -quit)"
+          mac="$(find release-assets -type f -name 'Devers-Launcher-1.7.2-macos.zip' -print -quit)"
           test -n "$exe" && test -n "$linux" && test -n "$mac"
           mkdir -p publish
-          cp "$exe" publish/Devers-Launcher-1.7.1-windows.exe
+          cp "$exe" publish/Devers-Launcher-1.7.2-windows.exe
           cp "$linux" "$mac" publish/
           (cd publish && sha256sum * > SHA256SUMS.txt)
-          if gh release view v1.7.1 >/dev/null 2>&1; then
-            echo "v1.7.1 already exists; leaving existing release unchanged."
+          if gh release view v1.7.2 >/dev/null 2>&1; then
+            echo "v1.7.2 already exists; leaving existing release unchanged."
             exit 0
           fi
-          gh release create v1.7.1 publish/* --target "${GITHUB_SHA}" --title "Devers Launcher v1.7.1" --notes "Hotfix: dark palette for detached Qt popup windows, readable combo boxes and scoped settings styling. Windows is the established platform. macOS build is unsigned and not notarized. SHA256 checksums included."
+          gh release create v1.7.2 publish/* --target "${GITHUB_SHA}" --title "Devers Launcher v1.7.2" --notes "Hotfix: bundled CA certificates and verified HTTPS for update checks, downloads, Steam information and covers; retains 1.7.1 popup fixes. Windows is the established platform. macOS build is unsigned and not notarized. SHA256 checksums included."

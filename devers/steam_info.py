@@ -13,6 +13,8 @@ import math
 import re
 import time
 import urllib.request
+
+from .network import secure_urlopen
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -69,7 +71,7 @@ def _request(url: str, timeout: int = 20):
             "Accept": "application/json, text/html;q=0.9,*/*;q=0.8",
         },
     )
-    with urllib.request.urlopen(req, timeout=timeout) as response:
+    with secure_urlopen(req, timeout=timeout) as response:
         return response.read()
 
 

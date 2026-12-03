@@ -6,6 +6,8 @@ import os
 import re
 import threading
 import urllib.request
+
+from .network import secure_urlopen
 from collections import OrderedDict
 from pathlib import Path
 
@@ -79,7 +81,7 @@ def download_cover(url: str) -> str:
     for candidate in _cover_url_candidates(url):
         try:
             req = urllib.request.Request(candidate, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with secure_urlopen(req, timeout=15) as resp:
                 data = resp.read()
             if not data:
                 continue
