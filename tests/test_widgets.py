@@ -53,6 +53,23 @@ class WidgetTests(unittest.TestCase):
         self.assertFalse(panel.cancel.isEnabled())
         panel.finish()
 
+    def test_popup_palette(self):
+        from PyQt6.QtWidgets import QComboBox
+        from PyQt6.QtGui import QPalette
+        from devers.theme import apply_application_theme
+        apply_application_theme(self.app)
+        combo = QComboBox()
+        combo.addItems(["English", "Russian"])
+        combo.show()
+        combo.showPopup()
+        self.app.processEvents()
+        palette = combo.view().palette()
+        self.assertLess(palette.color(QPalette.ColorRole.Base).lightness(),
+                        palette.color(QPalette.ColorRole.Text).lightness())
+        self.assertEqual(combo.count(), 2)
+        combo.hidePopup()
+        combo.close()
+
     def test_home_widgets(self):
         hero = HeroBanner()
         hero.set_empty()

@@ -8,7 +8,7 @@ hover effects, compact cards) that the settings dialog can flip live.
 """
 
 from PyQt6.QtCore import QEasingCurve, QPropertyAnimation, QRectF, QTimer, Qt
-from PyQt6.QtGui import (QColor, QLinearGradient, QPainter, QPen,
+from PyQt6.QtGui import (QColor, QLinearGradient, QPainter, QPen, QPalette,
                          QRadialGradient)
 from PyQt6.QtWidgets import QGraphicsOpacityEffect
 
@@ -228,6 +228,47 @@ def fade_out_widget(widget, base_duration=160, on_done=None):
 
 
 # --- global stylesheets ----------------------------------------------------
+def apply_application_theme(app):
+    """Set a dark palette even for detached native Qt popup windows."""
+    app.setStyle("Fusion")
+    palette = QPalette()
+    roles = QPalette.ColorRole
+    for role, color in (
+        (roles.Window, SURFACE), (roles.WindowText, TEXT),
+        (roles.Base, SURFACE_3), (roles.AlternateBase, SURFACE_2),
+        (roles.Text, WHITE), (roles.Button, SURFACE_2),
+        (roles.ButtonText, WHITE), (roles.ToolTipBase, SURFACE_3),
+        (roles.ToolTipText, WHITE), (roles.Highlight, WHITE),
+        (roles.HighlightedText, BLACK), (roles.PlaceholderText, TEXT_MUTED),
+        (roles.Link, WHITE),
+    ):
+        palette.setColor(role, QColor(color))
+    for role in (roles.Text, roles.WindowText, roles.ButtonText):
+        palette.setColor(QPalette.ColorGroup.Disabled, role, QColor(TEXT_MUTED))
+    app.setPalette(palette)
+    app.setStyleSheet(app_stylesheet() + popup_stylesheet())
+
+
+def popup_stylesheet():
+    """Unscoped rules also match Qt's detached combo popup views."""
+    return f"""
+        QComboBoxPrivateContainer {{ background-color: {SURFACE_3}; border: 1px solid {LINE_STRONG}; }}
+        QComboBox QAbstractItemView, QListView, QTreeView, QTableView {{
+            background-color: {SURFACE_3}; color: {WHITE};
+            alternate-background-color: {SURFACE_2};
+            selection-background-color: {WHITE}; selection-color: {BLACK};
+            border: 1px solid {LINE_STRONG}; outline: none;
+        }}
+        QComboBox QAbstractItemView::item {{ min-height: 24px; padding: 3px 8px; }}
+        QComboBox QAbstractItemView::item:selected {{ background-color: {WHITE}; color: {BLACK}; }}
+        QMenu, QMessageBox, QInputDialog, QFileDialog {{
+            background-color: {SURFACE}; color: {WHITE};
+        }}
+        QMenu::item {{ color: {WHITE}; }}
+        QMenu::item:selected {{ background-color: {WHITE}; color: {BLACK}; }}
+    """
+
+
 def app_stylesheet() -> str:
     chevron = ""
     close_icon = ""

@@ -34,7 +34,8 @@ def main(argv=None) -> int:
     app.setApplicationName("Devers Launcher")
     app.setApplicationVersion(VERSION)
     app.setQuitOnLastWindowClosed(False)
-    app.setStyle("Fusion")
+    from .theme import apply_application_theme
+    apply_application_theme(app)
 
     cfg = load_json(CONFIG_PATH, DEFAULT_CONFIG)
 

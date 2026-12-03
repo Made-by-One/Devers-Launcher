@@ -49,7 +49,8 @@ class SettingsDialog(FadeInDialog):
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
         content = QWidget()
-        content.setStyleSheet("background: transparent;")
+        content.setObjectName("SettingsContent")
+        content.setStyleSheet("QWidget#SettingsContent { background: transparent; }")
         layout = QVBoxLayout(content)
         layout.setContentsMargins(35, 30, 35, 20)
         layout.setSpacing(12)

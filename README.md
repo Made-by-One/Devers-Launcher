@@ -13,9 +13,9 @@
 
 Devers is a minimal, monochrome cross-platform game launcher for local games, Steam titles and portable `.dvp` packages created with [Devers Packer](https://github.com/Made-by-One/Devers-Packer).
 
-> **Version 1.7** — redesigned interface and cross-platform builds. Linux and macOS support remains experimental.
+> **Version 1.7.1** — redesigned interface and cross-platform builds. Linux and macOS support remains experimental. Version 1.7.1 fixes unreadable popup menus in the dark theme.
 
-## Interface · 1.7
+## Interface · 1.7.1
 
 | Area | What's new |
 | --- | --- |
