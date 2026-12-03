@@ -139,6 +139,12 @@ EN_DEFAULT = {
 
     "launch.extracting": "Extracting «{name}»...",
     "launch.extract_error": "Extraction error",
+    "launch.extract_busy": "A game is being extracted. Press Ctrl+Shift+X to cancel.",
+    "launch.extract_cancelled": "Extraction cancelled",
+    "transfer.cancel": "Cancel",
+    "transfer.cancelling": "Cancelling…",
+    "library.sort.launches": "Most launched",
+    "library.no_matches": "No matching games. Try another search or filter.",
     "launch.exe_missing": "File '{exe}' not found in archive",
     "launch.start_error": "Launch error",
     "launch.already_running": "Another game is already running!",

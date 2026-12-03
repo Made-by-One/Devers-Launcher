@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import time
+import tempfile
 import webbrowser
 import zipfile
 from pathlib import Path
@@ -21,6 +22,7 @@ from PyQt6.QtWidgets import (QApplication, QFileDialog, QFrame,
                              QPushButton, QStackedWidget, QSystemTrayIcon,
                              QTabBar, QVBoxLayout, QWidget)
 
+from .platform_launch import launch_command, is_native_candidate
 from .covers import clear_cover_cache, cover_cache_stats  # noqa: F401 (re-export)
 from .dialogs.about import AboutDialog
 from .dialogs.settings import SettingsDialog
@@ -48,6 +50,7 @@ from .utils import (build_app_icon, dir_size_cached, human_size, load_json,
 from .web import BrowserPage, set_url_handler
 from .widgets.sidebar import CollapsibleSidebar
 from .widgets.toast import ToastManager
+from .widgets.transfer import TransferPanel
 
 log = logging.getLogger("Devers")
 
@@ -89,6 +92,9 @@ class LauncherWindow(QMainWindow):
         self.manual_update_check = False
         self._steam_syncing = False
         self.extract_worker = None
+        self._extract_pending = False
+        self._shutting_down = False
+        self._scan_pending = False
         self.active_process = None
         self.active_game_key = None
         self.game_start_time = None
@@ -248,6 +254,9 @@ class LauncherWindow(QMainWindow):
         main.addWidget(self.sidebar)
         main.addWidget(self.content, stretch=1)
         root.addLayout(main, stretch=1)
+        self.transfer_panel = TransferPanel(self)
+        self.transfer_panel.cancel_requested.connect(self._cancel_extraction)
+        root.addWidget(self.transfer_panel)
 
         bottom = QFrame()
         bottom.setObjectName("BottomBar")
@@ -316,6 +325,7 @@ class LauncherWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+F"), self, activated=self._focus_search)
         QShortcut(QKeySequence("Ctrl+R"), self, activated=self.scan_library)
         QShortcut(QKeySequence("Esc"), self, activated=lambda: self.sidebar.switch("home"))
+        QShortcut(QKeySequence("Ctrl+Shift+X"), self, activated=self._cancel_extraction)
         QShortcut(QKeySequence("Ctrl+Q"), self, activated=self._quit_app)
         QShortcut(QKeySequence("Ctrl+1"), self, activated=lambda: self.sidebar.switch("home"))
         QShortcut(QKeySequence("Ctrl+2"), self, activated=lambda: self.sidebar.switch("library"))
@@ -395,6 +405,11 @@ class LauncherWindow(QMainWindow):
         self.raise_()
         self.activateWindow()
 
+    def _cancel_extraction(self):
+        if self.extract_worker and self.extract_worker.isRunning():
+            self.extract_worker.requestInterruption()
+            self.transfer_panel.cancelling()
+
     def _quit_app(self):
         self._end_session_on_quit()
         self._shutdown_web()
@@ -403,6 +418,14 @@ class LauncherWindow(QMainWindow):
 
     def _end_session_on_quit(self):
         """Records play time without touching files while a game may run."""
+        self._shutting_down = True
+        if self.scanner is not None:
+            self.scanner.wait()
+        if self.extract_worker and self.extract_worker.isRunning():
+            self.extract_worker.requestInterruption()
+            self.extract_worker.wait()
+        if self._extract_pending and self.temp_dir:
+            shutil.rmtree(self.temp_dir, ignore_errors=True)
         self._stop_session_timer()
         key = self.active_game_key
         if key and self.game_start_time:
@@ -821,6 +844,9 @@ class LauncherWindow(QMainWindow):
     #  LIBRARY
     # ------------------------------------------------------------------
     def scan_library(self):
+        if self.scanner is not None:
+            self._scan_pending = True
+            return
         games_dir = self.config.get("games_dir", str(GAMES_DIR))
         os.makedirs(games_dir, exist_ok=True)
         self.library_page.show_skeleton()
@@ -832,6 +858,15 @@ class LauncherWindow(QMainWindow):
         self.scanner.start()
 
     def _on_scan_done(self, manifests):
+        self.scanner.wait()
+        self.scanner.deleteLater()
+        self.scanner = None
+        if self._shutting_down:
+            return
+        if self._scan_pending:
+            self._scan_pending = False
+            self.scan_library()
+            return
         self.manifests = manifests
         cache_to_save = {}
         for key, meta in manifests.items():
@@ -1009,11 +1044,15 @@ class LauncherWindow(QMainWindow):
         ext = os.path.splitext(path)[1].lower()
         return {
             ".dvp": "dvp", ".zip": "zip", ".exe": "exe",
-            ".bat": "script", ".cmd": "script",
+            ".bat": "script", ".cmd": "script", ".sh": "script",
+            ".appimage": "exe", ".bin": "exe", ".run": "exe", ".app": "exe",
             ".lnk": "shortcut", ".url": "shortcut",
         }.get(ext, "dvp")
 
     def play_by_key(self, key):
+        if self._extract_pending:
+            QMessageBox.information(self, L.t("menu.play"), L.t("launch.extract_busy"))
+            return
         if key not in self.manifests:
             return
         if self.active_game_key and self.game_start_time:
@@ -1074,22 +1113,27 @@ class LauncherWindow(QMainWindow):
             return
 
         dvp_path = meta["path"]
-        safe = "".join(c for c in name if c.isalnum() or c in "._- ") or "game"
         base_temp = self.config.get("temp_dir", str(CACHE_DIR))
-        self.temp_dir = os.path.join(base_temp, safe)
-        if os.path.exists(self.temp_dir):
-            shutil.rmtree(self.temp_dir, ignore_errors=True)
-        os.makedirs(self.temp_dir, exist_ok=True)
+        try:
+            os.makedirs(base_temp, exist_ok=True)
+            self.temp_dir = tempfile.mkdtemp(prefix="devers-game-", dir=base_temp)
+        except OSError as exc:
+            QMessageBox.critical(self, L.t("launch.extract_error"), str(exc))
+            return
 
         self.active_game_key = key
         self.library_page.set_card_progress(key, True, 0)
         self.fav_page.set_card_progress(key, True, 0)
         self.library_page.status.setText(L.t("launch.extracting", name=name))
 
+        self._extract_pending = True
+        self.transfer_panel.begin(name)
         self.extract_worker = ExtractWorker(dvp_path, self.temp_dir)
+        self.extract_worker.transferred.connect(self.transfer_panel.update_bytes)
         self.extract_worker.progress.connect(self._on_extract_progress)
         self.extract_worker.status.connect(self.library_page.status.setText)
-        self.extract_worker.finished_extract.connect(lambda p, ok, e: self._on_extracted(p, ok, e, meta))
+        self._extract_meta = dict(meta)
+        self.extract_worker.finished_extract.connect(self._handle_extract_result)
         self.extract_worker.start()
 
     def _launch_executable(self, key, exe_path, meta, keep_temp=False):
@@ -1101,7 +1145,7 @@ class LauncherWindow(QMainWindow):
         try:
             cwd = os.path.dirname(exe_path) or None
             flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-            is_script = exe_path.lower().endswith((".bat", ".cmd"))
+            is_script = os.name == "nt" and exe_path.lower().endswith((".bat", ".cmd"))
             process = None
             if is_script:
                 # cmd.exe exits as soon as the script finishes; the script
@@ -1111,7 +1155,7 @@ class LauncherWindow(QMainWindow):
                 names = game_exe_names(cwd) if cwd else []
             else:
                 process = subprocess.Popen(
-                    [exe_path], cwd=cwd, shell=False, creationflags=flags)
+                    launch_command(exe_path), cwd=cwd, shell=False, creationflags=flags)
                 names = [os.path.basename(exe_path).lower()]
                 extra = game_exe_names(cwd) if cwd else []
                 names.extend(n for n in extra if n not in names)
@@ -1156,21 +1200,45 @@ class LauncherWindow(QMainWindow):
             self.library_page.set_card_progress(self.active_game_key, True, value)
             self.fav_page.set_card_progress(self.active_game_key, True, value)
 
+    def _handle_extract_result(self, path, ok, err):
+        self._on_extracted(path, ok, err, self._extract_meta)
+
     def _on_extracted(self, path, ok, err, meta):
+        if self.extract_worker:
+            self.extract_worker.wait()
+            self.extract_worker.deleteLater()
+            self.extract_worker = None
+        self._extract_pending = False
+        self.transfer_panel.finish()
+        if self._shutting_down:
+            return
         key = self.active_game_key
         self.library_page.set_card_progress(key, False)
         self.fav_page.set_card_progress(key, False)
 
         if not ok:
+            self.active_game_key = None
+            self.temp_dir = None
+            if err == "cancelled":
+                self.library_page.status.setText(L.t("launch.extract_cancelled"))
+                return
             log.error(f"Распаковка не удалась: {err}")
             QMessageBox.critical(self, L.t("launch.extract_error"), err)
             self.library_page.status.setText(L.t("launch.extract_error"))
             return
 
+        if key is None:
+            shutil.rmtree(path, ignore_errors=True)
+            return
         exe_name = meta.get("exe", "")
         exe_path = None
-        if exe_name:
-            for root, _, files in os.walk(self.temp_dir):
+        exact = meta.get("exe_in_archive", "")
+        if exact:
+            candidate = (Path(path) / exact.replace("\\", "/")).resolve()
+            if candidate.is_relative_to(Path(path).resolve()) and candidate.is_file():
+                exe_path = str(candidate)
+        if exe_name and not exe_path:
+            for root, _, files in os.walk(path):
                 for f in files:
                     if f.lower() == os.path.basename(exe_name).lower():
                         exe_path = os.path.join(root, f)
@@ -1179,12 +1247,15 @@ class LauncherWindow(QMainWindow):
                     break
 
         if not exe_path:
-            detected = detect_executable(self.temp_dir)
+            detected = detect_executable(path)
             if detected:
                 exe_path = detected
                 log.info(f"Автоопределение exe: {detected}")
 
         if not exe_path:
+            shutil.rmtree(path, ignore_errors=True)
+            self.temp_dir = None
+            self.active_game_key = None
             msg = L.t("launch.no_exe", name=meta.get("name", ""))
             log.error(msg)
             QMessageBox.critical(self, L.t("launch.start_error"), msg)
@@ -1192,6 +1263,10 @@ class LauncherWindow(QMainWindow):
             return
 
         self._launch_executable(key, exe_path, meta, keep_temp=True)
+        if not self.game_start_time:
+            shutil.rmtree(path, ignore_errors=True)
+            self.temp_dir = None
+            self.active_game_key = None
 
     def _register_launch(self, key):
         """Count a launch for this game, remember it and refresh stats lines."""
@@ -1440,7 +1515,7 @@ class LauncherWindow(QMainWindow):
 
     def _update_running_ui(self):
         """Syncs Play/Stop buttons and the home hero with the session state."""
-        key = self.active_game_key
+        key = self.active_game_key if self.game_start_time else None
         for page_key, page in list(self.game_pages.items()):
             try:
                 page.set_running(page_key == key)
@@ -1481,7 +1556,7 @@ class LauncherWindow(QMainWindow):
 
         for p in paths:
             try:
-                if os.path.isdir(p):
+                if os.path.isdir(p) and not (sys.platform == 'darwin' and p.lower().endswith('.app')):
                     key = self._external_key(p)
                     if key in self.external:
                         continue
@@ -1497,7 +1572,7 @@ class LauncherWindow(QMainWindow):
                     continue
 
                 ext = os.path.splitext(p)[1].lower()
-                if ext not in SUPPORTED_EXTENSIONS:
+                if ext not in SUPPORTED_EXTENSIONS and not (os.name != 'nt' and is_native_candidate(p)):
                     continue
 
                 if ext in (".dvp", ".zip"):
@@ -1514,7 +1589,7 @@ class LauncherWindow(QMainWindow):
                     key = self._external_key(p)
                     if key in self.external:
                         continue
-                    if ext in (".bat", ".cmd"):
+                    if ext in (".bat", ".cmd", ".sh"):
                         game_type = "script"
                     elif ext in (".lnk", ".url"):
                         game_type = "shortcut"
@@ -1525,7 +1600,7 @@ class LauncherWindow(QMainWindow):
                         "name": prettify_stem(p),
                         "path": p,
                         "exe": p,
-                        "size": os.path.getsize(p),
+                        "size": dir_size(p) if os.path.isdir(p) else os.path.getsize(p),
                         "added": time.time(),
                     }
                     added += 1

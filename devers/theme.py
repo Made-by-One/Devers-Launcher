@@ -15,16 +15,16 @@ from PyQt6.QtWidgets import QGraphicsOpacityEffect
 # --- palette ---------------------------------------------------------------
 BLACK = "#000000"
 SURFACE = "#050505"
-SURFACE_2 = "#0A0A0A"
-SURFACE_3 = "#101010"
+SURFACE_2 = "#101010"
+SURFACE_3 = "#191919"
 SURFACE_4 = "#161616"
 LINE = "#1A1A1A"
 LINE_SOFT = "#101010"
-LINE_STRONG = "#2C2C2C"
+LINE_STRONG = "#424242"
 WHITE = "#FFFFFF"
 TEXT = "#F4F4F4"
 TEXT_DIM = "#A6A6A6"
-TEXT_MUTED = "#666666"
+TEXT_MUTED = "#929292"
 TEXT_FAINT = "#3C3C3C"
 
 GRID = "#0B0B0B"
@@ -253,7 +253,7 @@ def app_stylesheet() -> str:
         QFrame#Sidebar {{ background-color: {SURFACE}; border-right: 1px solid {LINE}; }}
         QFrame#BottomBar {{ background-color: {SURFACE}; border-top: 1px solid {LINE}; }}
         QFrame#Hero {{ background-color: {SURFACE_2}; border: 1px solid {LINE}; }}
-        QFrame#StatTile {{ background-color: transparent; border: none; }}
+        QFrame#StatTile {{ background-color: {SURFACE_2}; border: 1px solid {LINE_STRONG}; }}
         QFrame#StudioCard {{ background-color: {SURFACE_2}; border: 1px solid {LINE}; }}
         QFrame#RecentTile {{ background-color: {BLACK}; border: 1px solid {LINE}; }}
         QFrame#RecentTile:hover {{ border: 1px solid {WHITE}; }}
@@ -262,12 +262,12 @@ def app_stylesheet() -> str:
         QLabel#Logo {{ color: {WHITE}; font-size: 17px; font-weight: 900; letter-spacing: 3px; }}
         QLabel#LogoMark {{ color: {WHITE}; font-size: 20px; font-weight: 900; }}
         QLabel#Eyebrow {{ color: {TEXT_MUTED}; font-size: 10px; font-weight: 700; letter-spacing: 3px; }}
-        QLabel#PageTitle {{ color: {WHITE}; font-size: 26px; font-weight: 900; letter-spacing: 1px; }}
+        QLabel#PageTitle {{ color: {WHITE}; font-size: 30px; font-weight: 800; letter-spacing: 1px; }}
         QLabel#SectionTitle {{ color: {WHITE}; font-size: 11px; font-weight: 800; letter-spacing: 3px; }}
         QLabel#Muted {{ color: {TEXT_MUTED}; font-size: 11px; }}
         QLabel#Dim {{ color: {TEXT_DIM}; font-size: 12px; }}
         QLabel#Micro {{ color: {TEXT_MUTED}; font-size: 9px; font-weight: 700; letter-spacing: 2px; }}
-        QLabel#BigNumber {{ color: {WHITE}; font-size: 24px; font-weight: 900; letter-spacing: -1px; }}
+        QLabel#BigNumber {{ color: {WHITE}; font-size: 28px; font-weight: 900; letter-spacing: -1px; }}
         QLabel#StudioWord {{ color: {WHITE}; font-size: 26px; font-weight: 900; letter-spacing: 4px; }}
 
         QFrame#GameCard {{

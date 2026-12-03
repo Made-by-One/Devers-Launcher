@@ -1,94 +1,124 @@
-# ✦ Devers Launcher
-![Devers](https://github.com/Made-by-One/Made-by-One.github.io/blob/main/data/Devers.png)
-A modern, minimal game launcher for `.dvp` files — created by [Devers Packer](https://github.com/Made-by-One/Devers-Packer).
-
-![Platform](https://img.shields.io/badge/platform-Windows-white)
-[![Release](https://img.shields.io/badge/release-v1.6-white)](https://github.com/Made-by-One/Devers-Launcher/releases)
-[![License](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
-[![Made by](https://img.shields.io/badge/Made%20by%20One%20Studio-black)](https://made-by-one.github.io/)
-
-
----
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Made-by-One/Made-by-One.github.io/main/preview_launcher/preview_launcher_1.png" width="400" />
-  <img src="https://raw.githubusercontent.com/Made-by-One/Made-by-One.github.io/main/preview_launcher/preview_launcher_2.png" width="400" />
-  <img src="https://raw.githubusercontent.com/Made-by-One/Made-by-One.github.io/main/preview_launcher/preview_launcher_3.png" width="800" />
+  <img src="https://github.com/Made-by-One/Made-by-One.github.io/blob/main/data/Devers.png?raw=true" alt="Devers logo" width="160">
 </p>
 
-## 🚀 Quick start
+<h1 align="center">✦ Devers Launcher</h1>
+<p align="center">Your games. One library. Nothing in the way.</p>
+<p align="center">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-white" alt="Windows, Linux and macOS">
+  <a href="https://github.com/Made-by-One/Devers-Launcher/releases"><img src="https://img.shields.io/badge/stable-v1.6-white" alt="Stable v1.6"></a>
+  <a href="https://github.com/Made-by-One/Devers-Launcher/pull/1"><img src="https://img.shields.io/badge/1.7-in%20development-555555" alt="1.7 in development"></a>
+  <a href="https://github.com/Made-by-One/Devers-Launcher/actions/workflows/tests.yml?query=branch%3Adevers-2.0"><img src="https://github.com/Made-by-One/Devers-Launcher/actions/workflows/tests.yml/badge.svg?branch=devers-2.0" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT"></a>
+</p>
 
-1. Download **Devers Launcher** from [Releases](https://github.com/Made-by-One/Devers-Launcher/releases).
-2. Run `Devers Launcher.exe` — the `games/` folder is created automatically next to it.
-3. Place `.dvp` files into `games/` (or drag & drop them onto the window).
-4. Press ▶ on a card — the game is extracted to temp and launched.
-5. When the game closes, temp files are cleaned up automatically.
+Devers is a minimal, monochrome cross-platform game launcher for local games, Steam titles and portable `.dvp` packages created with [Devers Packer](https://github.com/Made-by-One/Devers-Packer).
 
----
+> **1.7 development preview:** this branch contains the redesigned dashboard, game cards, navigation, extraction panel and reliability improvements. The stable downloadable release remains separate. No 1.7 stable release has been published as part of this update.
 
-## ⚙️ Settings
+## Interface · 1.7
 
-Accessible from the sidebar:
+| Area | What's new |
+| --- | --- |
+| Home | Larger cinematic hero, distinct statistics tiles, recently played games and quick actions. |
+| Library | Persistent play buttons, compact cards, multi-word search, clear-search control and sorting by launch count. |
+| Navigation | Larger monochrome icons, improved contrast and smoother active-marker transitions. |
+| Extraction | Global progress panel with transferred bytes, average speed, percentage and cancellation. |
+| Accessibility | Keyboard navigation for game cards, readable contrast and controls that remain available without hovering. |
 
-- **Games folder** — where `.dvp` files live
-- **Temp files folder** — where games are extracted; with a "Clear now" button
-- **Auto-cleanup** — remove temp files after game closes
-- **Show file extensions** — display `.exe` / `.dvp` in card info
-- **Start with collapsed sidebar**
-- **Language** — pick from the list of available translations
+The original Devers visual identity is preserved: black-and-white chrome, sharp edges and full-color game artwork.
 
-All settings are stored in `devers_config.json`.
+### Screenshots
 
----
+New screenshots will be added after the 1.7 desktop build has been visually verified. Obsolete 1.x previews have been removed.
 
+## Features
 
-- ⌨️ **Shortcuts:**
-  - `Ctrl+F` — focus search
-  - `Ctrl+R` — refresh library
-  - `Esc` — return to Home
-  - `Ctrl+Q` — quit
-  
----
+- Unified library for DVP and ZIP archives, executables, scripts, shortcuts, linked game folders and Steam games.
+- Game detail pages, favorites, playtime and launch statistics.
+- Built-in browser, command palette, cover caching and configurable animations.
+- Streamed archive extraction with byte-based progress, available-space checks, validated paths and isolated temporary directories.
+- Optional automatic cleanup after a game closes.
+- Eight existing interface languages; new strings fall back to English where translations are unavailable.
 
-## 🧱 Two ways to use
+## Getting started
 
-### Option 1 — Ready-to-use `.exe` (recommended)
+### Stable release
 
-Download the latest `Devers Launcher.exe` from [Releases](https://github.com/Made-by-One/Devers-Launcher/releases) and run it. No Python installation required.
+Download the current executable from [GitHub Releases](https://github.com/Made-by-One/Devers-Launcher/releases). Python is not needed for the packaged version.
 
-### Option 2 — Run from source (Windows only)
+### Try the 1.7 development branch
 
-Requirements:
-- **Windows 10 / 11**
-- **Python 3.10+** — https://www.python.org/downloads/ (check "Add Python to PATH" during installation)
-
-Steps:
+**Requirements:** Python 3.10+ on Windows, Linux or macOS. Linux/macOS support is experimental; Windows remains the established platform.
 
 ```bat
-git clone https://github.com/Made-by-One/Devers-Launcher.git
+git clone --branch devers-2.0 https://github.com/Made-by-One/Devers-Launcher.git
 cd Devers-Launcher
-pip install -r requirements.txt
-python main.py
+python -m pip install -r requirements.txt
+python "Devers Launcher.py"
 ```
 
-### `requirements.txt`
+Dependencies: PyQt6 6.6+ and PyQt6-WebEngine 6.6+.
 
+1. Add games using the library toolbar, drag and drop supported files, or import Steam games.
+2. Select a game and press **Play**.
+3. For DVP or ZIP packages, monitor extraction in the global panel.
+4. Cancel extraction if needed; when a game closes, temporary files are cleaned if auto-cleanup is enabled.
+
+Only run games and archives from sources you trust. Archive validation is not a malware scanner.
+
+## Platform support
+
+| Platform | Local game support | Build |
+| --- | --- | --- |
+| Windows | EXE, BAT, CMD and existing DVP/ZIP workflow | EXE |
+| Linux (experimental) | Native executables, SH, AppImage; Windows EXE via installed Wine | tar.gz |
+| macOS (experimental) | Native executables, SH, APP bundles; Windows EXE via compatible installed Wine | ZIP containing app bundle |
+
+Steam launches through the installed Steam client. Native games must be compatible with the host OS; Windows packages are not automatically portable. Wine is not bundled. Native executables extracted from archives may require manual execute permission. macOS builds are not signed or notarized. CI artifacts are development builds, not published releases.
+
+## Settings
+
+Configure the games folder, temporary files folder, auto-cleanup, extensions, sidebar, language, animation speed and style, hover effects, grid backdrop and compact cards in the settings dialog.
+
+Settings are stored in the application's configuration file. Use the configured games folder rather than assuming a fixed location.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+F` | Focus library search |
+| `Ctrl+R` | Refresh library |
+| `Ctrl+K` | Open command palette |
+| `Ctrl+Shift+X` | Cancel extraction |
+| `Ctrl+1` / `2` / `3` | Home / Library / Favorites |
+| `Ctrl+4` / `5` | Studio / Browser |
+| `Ctrl+W` | Close current game tab |
+| `Enter` | Open details of a focused game card |
+| `Space` | Play a focused game card, when enabled |
+| `Esc` | Return to Home |
+| `Ctrl+Q` | Quit |
+
+## Development
+
+Run archive unit tests and headless Qt widget smoke tests locally:
+
+```bat
+python -m compileall -q devers tests
+python -m unittest discover -s tests -v
 ```
-PyQt6>=6.6.0
-```
 
----
+GitHub Actions runs checks on Windows, Linux and macOS. These automated checks do not replace manual visual testing of the desktop interface.
 
+Follow the [1.7 development pull request](https://github.com/Made-by-One/Devers-Launcher/pull/1) for the ongoing changes.
 
-## 🔗 Related
+## Related
 
-- [Devers Packer](https://github.com/Made-by-One/Devers-Packer) — packs game folders into `.dvp` files
+- [Devers Packer](https://github.com/Made-by-One/Devers-Packer) — package games as DVP files.
+- [Made by One Studio](https://made-by-one.github.io/) — studio website.
 
----
+## License
 
-## 📄 License
+[MIT](LICENSE).
 
-MIT — see [LICENSE](LICENSE).
-
----
-
-Made with ✦ by **Made by One Studio**
+<p align="center">Made with ✦ by <strong>Made by One Studio</strong></p>
