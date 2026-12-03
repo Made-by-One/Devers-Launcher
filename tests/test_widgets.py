@@ -70,6 +70,17 @@ class WidgetTests(unittest.TestCase):
         combo.hidePopup()
         combo.close()
 
+    def test_settings_categories(self):
+        from devers.dialogs.settings import SettingsDialog
+        from devers.paths import DEFAULT_CONFIG
+        dialog = SettingsDialog(DEFAULT_CONFIG)
+        self.assertEqual(dialog.tabs.count(), 5)
+        for index in range(dialog.tabs.count()):
+            dialog.tabs.setCurrentIndex(index)
+            self.app.processEvents()
+        self.assertEqual(dialog.auto_cleanup.isChecked(), DEFAULT_CONFIG["auto_cleanup"])
+        dialog.close()
+
     def test_home_widgets(self):
         hero = HeroBanner()
         hero.set_empty()

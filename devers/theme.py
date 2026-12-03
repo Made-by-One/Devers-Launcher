@@ -13,18 +13,18 @@ from PyQt6.QtGui import (QColor, QLinearGradient, QPainter, QPen, QPalette,
 from PyQt6.QtWidgets import QGraphicsOpacityEffect
 
 # --- palette ---------------------------------------------------------------
-BLACK = "#000000"
-SURFACE = "#050505"
-SURFACE_2 = "#101010"
-SURFACE_3 = "#191919"
-SURFACE_4 = "#161616"
-LINE = "#1A1A1A"
+BLACK = "#09090B"
+SURFACE = "#101012"
+SURFACE_2 = "#141416"
+SURFACE_3 = "#202024"
+SURFACE_4 = "#27272B"
+LINE = "#252529"
 LINE_SOFT = "#101010"
-LINE_STRONG = "#424242"
-WHITE = "#FFFFFF"
+LINE_STRONG = "#39393F"
+WHITE = "#FAFAFA"
 TEXT = "#F4F4F4"
 TEXT_DIM = "#A6A6A6"
-TEXT_MUTED = "#929292"
+TEXT_MUTED = "#A1A1AA"
 TEXT_FAINT = "#3C3C3C"
 
 GRID = "#0B0B0B"
@@ -300,14 +300,14 @@ def app_stylesheet() -> str:
         QFrame#RecentTile:hover {{ border: 1px solid {WHITE}; }}
         QFrame#Hairline {{ background-color: {LINE}; border: none; }}
 
-        QLabel#Logo {{ color: {WHITE}; font-size: 17px; font-weight: 900; letter-spacing: 3px; }}
+        QLabel#Logo {{ color: {WHITE}; font-size: 17px; font-weight: 900; letter-spacing: 0px; }}
         QLabel#LogoMark {{ color: {WHITE}; font-size: 20px; font-weight: 900; }}
-        QLabel#Eyebrow {{ color: {TEXT_MUTED}; font-size: 10px; font-weight: 700; letter-spacing: 3px; }}
-        QLabel#PageTitle {{ color: {WHITE}; font-size: 30px; font-weight: 800; letter-spacing: 1px; }}
-        QLabel#SectionTitle {{ color: {WHITE}; font-size: 11px; font-weight: 800; letter-spacing: 3px; }}
+        QLabel#Eyebrow {{ color: {TEXT_MUTED}; font-size: 10px; font-weight: 700; letter-spacing: 0px; }}
+        QLabel#PageTitle {{ color: {WHITE}; font-size: 30px; font-weight: 800; letter-spacing: 0px; }}
+        QLabel#SectionTitle {{ color: {WHITE}; font-size: 11px; font-weight: 800; letter-spacing: 0px; }}
         QLabel#Muted {{ color: {TEXT_MUTED}; font-size: 11px; }}
         QLabel#Dim {{ color: {TEXT_DIM}; font-size: 12px; }}
-        QLabel#Micro {{ color: {TEXT_MUTED}; font-size: 9px; font-weight: 700; letter-spacing: 2px; }}
+        QLabel#Micro {{ color: {TEXT_MUTED}; font-size: 9px; font-weight: 700; letter-spacing: 0px; }}
         QLabel#BigNumber {{ color: {WHITE}; font-size: 28px; font-weight: 900; letter-spacing: -1px; }}
         QLabel#StudioWord {{ color: {WHITE}; font-size: 26px; font-weight: 900; letter-spacing: 4px; }}
 
@@ -323,7 +323,7 @@ def app_stylesheet() -> str:
             background-color: transparent; color: {TEXT_MUTED};
             border: none; border-right: 1px solid {LINE};
             padding: 0 14px; height: 34px;
-            font-size: 10px; font-weight: 700; letter-spacing: 1px;
+            font-size: 10px; font-weight: 700; letter-spacing: 0px;
         }}
         QTabBar#GameTabs::tab:hover {{
             color: {WHITE}; background-color: {SURFACE_2};
@@ -371,8 +371,8 @@ def app_stylesheet() -> str:
 
         QPushButton {{
             background-color: {SURFACE_2}; color: {TEXT};
-            border: 1px solid {LINE_STRONG}; border-radius: 0px;
-            padding: 9px 16px; font-size: 10px; font-weight: 700; letter-spacing: 1px;
+            border: 1px solid {LINE_STRONG}; border-radius: 6px;
+            padding: 9px 16px; font-size: 10px; font-weight: 700; letter-spacing: 0px;
         }}
         QPushButton:hover {{ border-color: {WHITE}; color: {WHITE}; }}
         QPushButton:pressed {{ background-color: {SURFACE_3}; }}
@@ -479,12 +479,12 @@ def dialog_stylesheet() -> str:
         QDialog {{ background-color: {SURFACE}; }}
         QLabel {{ color: {TEXT_DIM}; font-size: 12px; }}
         QLabel#DialogTitle {{ color: {WHITE}; font-size: 22px; font-weight: 900; letter-spacing: 0px; }}
-        QLabel#SectionTitle {{ color: {WHITE}; font-size: 11px; font-weight: 800; letter-spacing: 3px; }}
+        QLabel#SectionTitle {{ color: {WHITE}; font-size: 11px; font-weight: 800; letter-spacing: 0px; }}
         QLabel#DialogSub {{ color: {TEXT_MUTED}; font-size: 11px; }}
-        QLabel#Micro {{ color: {TEXT_MUTED}; font-size: 9px; font-weight: 700; letter-spacing: 2px; }}
+        QLabel#Micro {{ color: {TEXT_MUTED}; font-size: 9px; font-weight: 700; letter-spacing: 0px; }}
         QLineEdit {{
             background-color: {BLACK}; color: {WHITE};
-            border: 1px solid {LINE_STRONG}; border-radius: 0px;
+            border: 1px solid {LINE_STRONG}; border-radius: 6px;
             padding: 9px 12px; font-size: 12px;
             selection-background-color: {WHITE}; selection-color: {BLACK};
         }}
@@ -492,7 +492,7 @@ def dialog_stylesheet() -> str:
         QLineEdit:focus {{ border: 1px solid {WHITE}; }}
         QComboBox {{
             background-color: {BLACK}; color: {WHITE};
-            border: 1px solid {LINE_STRONG}; border-radius: 0px;
+            border: 1px solid {LINE_STRONG}; border-radius: 6px;
             padding: 9px 12px; font-size: 12px;
         }}
         QComboBox:hover {{ border-color: {WHITE}; }}
@@ -514,8 +514,8 @@ def dialog_stylesheet() -> str:
         }}
         QPushButton {{
             background-color: {WHITE}; color: {BLACK}; padding: 10px 22px;
-            border: 1px solid {WHITE}; border-radius: 0px;
-            font-weight: 800; font-size: 10px; letter-spacing: 1px;
+            border: 1px solid {WHITE}; border-radius: 6px;
+            font-weight: 800; font-size: 10px; letter-spacing: 0px;
         }}
         QPushButton:hover {{ background-color: {BLACK}; color: {WHITE}; }}
         QPushButton:focus {{ border-color: {WHITE}; }}
@@ -581,7 +581,7 @@ def primary_button_style() -> str:
             background-color: {WHITE}; color: {BLACK};
             border: 1px solid {WHITE};
             padding: 9px 16px; font-size: 10px;
-            font-weight: 800; letter-spacing: 1px;
+            font-weight: 800; letter-spacing: 0px;
         }}
         QPushButton:hover {{ background-color: {BLACK}; color: {WHITE}; }}
         QPushButton:pressed {{ background-color: {SURFACE_3}; color: {WHITE}; }}
@@ -599,7 +599,7 @@ def secondary_button_style() -> str:
             background-color: transparent; color: {TEXT_DIM};
             border: 1px solid {LINE_STRONG};
             padding: 9px 16px; font-size: 10px;
-            font-weight: 700; letter-spacing: 1px;
+            font-weight: 700; letter-spacing: 0px;
         }}
         QPushButton:hover {{ color: {WHITE}; border-color: {WHITE}; }}
         QPushButton:pressed {{ background-color: {SURFACE_3}; }}
@@ -612,7 +612,7 @@ def tool_button_style() -> str:
         QPushButton {{
             background-color: {BLACK}; color: {TEXT};
             border: 1px solid {LINE}; padding: 8px 13px;
-            font-size: 10px; font-weight: 700; letter-spacing: 1px;
+            font-size: 10px; font-weight: 700; letter-spacing: 0px;
         }}
         QPushButton:hover {{ border-color: {WHITE}; color: {WHITE}; }}
         QPushButton:pressed {{ background-color: {SURFACE_3}; }}
@@ -641,7 +641,7 @@ def chip_style(active: bool = False) -> str:
         QPushButton {{
             background-color: {bg}; color: {fg};
             border: 1px solid {border}; padding: 7px 12px;
-            font-size: 9px; font-weight: 800; letter-spacing: 1px;
+            font-size: 9px; font-weight: 800; letter-spacing: 0px;
         }}
         QPushButton:hover {{
             color: {BLACK if active else WHITE};

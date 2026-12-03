@@ -20,7 +20,7 @@ TOOL_STYLE = f"""
     QPushButton {{
         background-color: {BLACK}; color: {TEXT};
         border: 1px solid {LINE}; padding: 8px 14px;
-        font-size: 10px; font-weight: 700; letter-spacing: 1px;
+        font-size: 10px; font-weight: 700; letter-spacing: 0px;
     }}
     QPushButton:hover {{ border-color: {WHITE}; color: {WHITE}; }}
     QPushButton:pressed {{ background-color: {SURFACE_3}; }}
@@ -68,16 +68,17 @@ class LibraryPage(Page):
 
         titles = QVBoxLayout()
         titles.setSpacing(2)
-        eyebrow = QLabel(L.t("home.eyebrow").upper())
+        eyebrow = QLabel(L.t("home.eyebrow"))
         eyebrow.setObjectName("Eyebrow")
-        title = QLabel(page_title.upper())
+        title = QLabel(page_title)
         title.setObjectName("PageTitle")
+        eyebrow.hide()
         titles.addWidget(eyebrow)
         titles.addWidget(title)
         header.addLayout(titles)
 
         self.status = QLabel("")
-        self.status.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 10px; letter-spacing: 1px;")
+        self.status.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 10px; letter-spacing: 0px;")
         header.addWidget(self.status, alignment=Qt.AlignmentFlag.AlignBottom)
         header.addStretch()
 
@@ -98,7 +99,7 @@ class LibraryPage(Page):
         toolbar_row = QHBoxLayout()
         toolbar_row.setSpacing(8)
 
-        self.add_btn = QPushButton("+  " + L.t("library.add_game").upper())
+        self.add_btn = QPushButton("+  " + L.t("library.add_game"))
         self.add_btn.setStyleSheet(primary_button_style())
         self.add_btn.setFixedHeight(34)
         self.add_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -130,7 +131,7 @@ class LibraryPage(Page):
         for mode, key in (("all", "library.filter.all"),
                           ("steam", "library.filter.steam"),
                           ("local", "library.filter.local")):
-            btn = QPushButton(L.t(key).upper())
+            btn = QPushButton(L.t(key))
             btn.setCheckable(True)
             btn.setFixedHeight(34)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -242,7 +243,7 @@ class LibraryPage(Page):
                 background-color: transparent; color: {color};
                 border: none; border-bottom: 2px solid {underline};
                 padding: 8px 11px; font-size: 10px; font-weight: {weight};
-                letter-spacing: 1px;
+                letter-spacing: 0px;
             }}
             QPushButton:hover {{ color: {WHITE}; }}
         """

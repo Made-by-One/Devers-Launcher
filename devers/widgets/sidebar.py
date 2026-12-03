@@ -202,7 +202,7 @@ class CollapsibleSidebar(QFrame):
         btn.setFixedHeight(44)
         btn.setAccessibleName(text)
         btn.setProperty("nav_icon_name", icon_name)
-        btn.setProperty("nav_text", text.upper())
+        btn.setProperty("nav_text", text)
         if is_toggle:
             btn.setCheckable(True)
             btn.clicked.connect(lambda: self.switch(key))
@@ -253,7 +253,7 @@ class CollapsibleSidebar(QFrame):
                 background-color: {bg}; color: {fg};
                 border: none; padding: {padding};
                 font-size: {fs}; font-weight: {weight};
-                letter-spacing: 1px; text-align: {align};
+                letter-spacing: 0px; text-align: {align};
             }}
             QPushButton:hover {{
                 background-color: {hover_bg}; color: {hover_fg};

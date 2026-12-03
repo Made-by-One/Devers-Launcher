@@ -310,9 +310,8 @@ class GameCard(QFrame):
 
     def _stats_text(self) -> str:
         parts = [human_size(self.meta.get("size", 0))]
-        parts.append(human_time(self._play_time) if self._play_time else L.t("library.not_played"))
-        if self._launch_count:
-            parts.append(f"×{self._launch_count}")
+        if self._play_time:
+            parts.append(human_time(self._play_time))
         return "  •  ".join(parts)
 
     def update_stats(self, play_time=None, launch_count=None):

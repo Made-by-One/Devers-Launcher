@@ -40,7 +40,7 @@ class HeroBanner(QFrame):
     def __init__(self):
         super().__init__()
         self.setObjectName("Hero")
-        self.setFixedHeight(310)
+        self.setFixedHeight(340)
         self.setMinimumWidth(360)
         self._pixmap = None
         self._scaled_cover = None
@@ -91,7 +91,7 @@ class HeroBanner(QFrame):
         self.play_btn.setMinimumWidth(126)
         self.play_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.play_btn.clicked.connect(self._on_play_clicked)
-        self.details_btn = QPushButton(L.t("home.details").upper())
+        self.details_btn = QPushButton(L.t("home.details"))
         self.details_btn.setFixedHeight(40)
         self.details_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.details_btn.clicked.connect(
@@ -115,11 +115,11 @@ class HeroBanner(QFrame):
         self._favorite = is_favorite
         self._empty = False
         self._set_now_playing_state(False)
-        self.eyebrow.setText(eyebrow.upper())
-        self.chip.setText(chip.upper())
+        self.eyebrow.setText(eyebrow)
+        self.chip.setText(chip)
         self.chip.setVisible(bool(chip))
-        self.meta.setText(meta_text.upper())
-        self.play_btn.setText((play_label or L.t("menu.play")).upper() + "   ▶")
+        self.meta.setText(meta_text)
+        self.play_btn.setText((play_label or L.t("menu.play")) + "   ▶")
         self._set_fav_icon()
         for w in (self.details_btn, self.fav_btn):
             w.setVisible(True)
@@ -132,12 +132,12 @@ class HeroBanner(QFrame):
         self._empty = True
         self._pixmap = None
         self._set_now_playing_state(False)
-        self.eyebrow.setText(L.t("home.eyebrow").upper())
+        self.eyebrow.setText(L.t("home.eyebrow"))
         self.chip.setText("")
         self.chip.setVisible(False)
-        self.name.setText(L.t("home.empty.title").upper())
+        self.name.setText(L.t("home.empty.title"))
         self.meta.setText(L.t("home.empty.hint"))
-        self.play_btn.setText(L.t("home.add_first").upper() + "   +")
+        self.play_btn.setText(L.t("home.add_first") + "   +")
         self.details_btn.setVisible(False)
         self.fav_btn.setVisible(False)
         self.update()
@@ -146,12 +146,12 @@ class HeroBanner(QFrame):
         if self._empty:
             return
         if elapsed is None:
-            self.eyebrow.setText(L.t("home.continue").upper())
-            self.chip.setText(L.t("home.featured").upper())
+            self.eyebrow.setText(L.t("home.continue"))
+            self.chip.setText(L.t("home.featured"))
             self.chip.setVisible(True)
             self._set_now_playing_state(False)
         else:
-            self.eyebrow.setText(L.t("home.now_playing").upper())
+            self.eyebrow.setText(L.t("home.now_playing"))
             self.chip.setText(clock_time(elapsed))
             self.chip.setVisible(True)
             self._set_now_playing_state(True)
@@ -163,12 +163,12 @@ class HeroBanner(QFrame):
             return
         self._now_playing = running
         if running:
-            self.play_btn.setText("■   " + L.t("launch.stop").upper())
+            self.play_btn.setText("■   " + L.t("launch.stop"))
             self.play_btn.setToolTip(L.t("launch.stop_game"))
             self.play_btn.setStyleSheet(self._stop_style())
         else:
             self.play_btn.setText(
-                (L.t("menu.play") if not self._empty else L.t("home.add_first")).upper()
+                (L.t("menu.play") if not self._empty else L.t("home.add_first"))
                 + ("   ▶" if not self._empty else "   +"))
             self.play_btn.setToolTip("")
             self.play_btn.setStyleSheet(primary_button_style())
@@ -279,7 +279,7 @@ class StatTile(QFrame):
         layout.setSpacing(2)
         self.value = QLabel("0")
         self.value.setObjectName("BigNumber")
-        self.caption = QLabel(caption.upper())
+        self.caption = QLabel(caption)
         self.caption.setObjectName("Eyebrow")
         layout.addStretch()
         layout.addWidget(self.value)
@@ -368,7 +368,7 @@ class StudioCard(QFrame):
         layout.setContentsMargins(18, 16, 18, 16)
         layout.setSpacing(6)
 
-        eyebrow = QLabel(L.t("studio.eyebrow").upper())
+        eyebrow = QLabel(L.t("studio.eyebrow"))
         eyebrow.setObjectName("Eyebrow")
         layout.addWidget(eyebrow)
 
@@ -384,7 +384,7 @@ class StudioCard(QFrame):
         layout.addSpacing(8)
         buttons = QHBoxLayout()
         buttons.setSpacing(6)
-        site = QPushButton(L.t("studio.open_site").upper())
+        site = QPushButton(L.t("studio.open_site"))
         site.setCursor(Qt.CursorShape.PointingHandCursor)
         site.clicked.connect(self.open_site_requested)
         page = QPushButton("→")
@@ -413,7 +413,7 @@ class StudioCard(QFrame):
             ("Devers Launcher", "https://github.com/Made-by-One/Devers-Launcher"),
             ("Devers Packer", "https://github.com/Made-by-One/Devers-Packer"),
         ):
-            link = QPushButton(f"{name.upper()}   ↗")
+            link = QPushButton(f"{name}   ↗")
             link.setCursor(Qt.CursorShape.PointingHandCursor)
             link.setStyleSheet(f"""
                 QPushButton {{
@@ -426,7 +426,7 @@ class StudioCard(QFrame):
             link.clicked.connect(lambda _=False, u=url: _open_link(u))
             layout.addWidget(link)
 
-        self.news = QLabel(f"{L.t('studio.release').upper()}  ·  V{VERSION}")
+        self.news = QLabel(f"{L.t('studio.release')}  ·  V{VERSION}")
         self.news.setStyleSheet("color: #FFFFFF; font-size: 10px; font-weight: 700; letter-spacing: 1px;")
         layout.addWidget(self.news)
 
@@ -473,7 +473,7 @@ class HomePage(Page):
 
         root = QVBoxLayout(content)
         root.setContentsMargins(36, 24, 36, 22)
-        root.setSpacing(16)
+        root.setSpacing(24)
 
         # --- header ---------------------------------------------------------
         header = QHBoxLayout()
@@ -481,9 +481,9 @@ class HomePage(Page):
 
         titles = QVBoxLayout()
         titles.setSpacing(2)
-        eyebrow = QLabel(L.t("home.eyebrow").upper())
+        eyebrow = QLabel(L.t("home.eyebrow"))
         eyebrow.setObjectName("Eyebrow")
-        title = QLabel(L.t("sidebar.home").upper())
+        title = QLabel(L.t("sidebar.home"))
         title.setObjectName("PageTitle")
         titles.addWidget(eyebrow)
         titles.addWidget(title)
@@ -500,22 +500,24 @@ class HomePage(Page):
         self.date.setObjectName("Eyebrow")
         clock_box.addWidget(self.clock)
         clock_box.addWidget(self.date)
+        self.clock.hide()
+        self.date.hide()
         header.addLayout(clock_box)
 
-        self.add_btn = QPushButton("+  " + L.t("home.quick.add").upper())
+        self.add_btn = QPushButton("+  " + L.t("home.quick.add"))
         self.add_btn.setStyleSheet(primary_button_style())
         self.add_btn.setFixedHeight(34)
         self.add_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.add_btn.clicked.connect(self.add_requested)
-        self.folder_btn = QPushButton(L.t("home.quick.folder").upper())
+        self.folder_btn = QPushButton(L.t("home.quick.folder"))
         self.folder_btn.setFixedHeight(34)
         self.folder_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.folder_btn.clicked.connect(self.folder_requested)
-        self.steam_btn = QPushButton(L.t("home.quick.steam").upper())
+        self.steam_btn = QPushButton(L.t("home.quick.steam"))
         self.steam_btn.setFixedHeight(34)
         self.steam_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.steam_btn.clicked.connect(self.steam_requested)
-        self.web_btn = QPushButton("⌘  " + L.t("home.quick.web").upper())
+        self.web_btn = QPushButton("⌘  " + L.t("home.quick.web"))
         self.web_btn.setObjectName("Ghost")
         self.web_btn.setFixedHeight(34)
         self.web_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -530,8 +532,8 @@ class HomePage(Page):
         self.more_btn.setToolTip(L.t("library.more"))
         more_menu = QMenu(self.more_btn)
         more_menu.setStyleSheet(menu_stylesheet())
-        more_menu.addAction(L.t("home.quick.folder").upper(), self.folder_requested)
-        more_menu.addAction(L.t("home.quick.steam").upper(), self.steam_requested)
+        more_menu.addAction(L.t("home.quick.folder"), self.folder_requested)
+        more_menu.addAction(L.t("home.quick.steam"), self.steam_requested)
         self.more_btn.setMenu(more_menu)
 
         self.folder_btn.setVisible(False)
@@ -567,11 +569,11 @@ class HomePage(Page):
         recent_col = QVBoxLayout()
         recent_col.setSpacing(8)
         recent_head = QHBoxLayout()
-        recent_title = QLabel(L.t("home.recent").upper())
+        recent_title = QLabel(L.t("home.recent"))
         recent_title.setObjectName("SectionTitle")
         recent_head.addWidget(recent_title)
         recent_head.addStretch()
-        self.see_all_btn = QPushButton(L.t("home.see_all").upper() + "  →")
+        self.see_all_btn = QPushButton(L.t("home.see_all") + "  →")
         self.see_all_btn.setObjectName("Ghost")
         self.see_all_btn.setFixedHeight(26)
         self.see_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -610,6 +612,7 @@ class HomePage(Page):
         self.studio_card = StudioCard()
         self.studio_card.open_site_requested.connect(self._open_site)
         self.studio_card.open_page_requested.connect(self.studio_requested)
+        self.studio_card.hide()
         bottom.addWidget(self.studio_card)
         root.addLayout(bottom, stretch=1)
 
@@ -630,7 +633,7 @@ class HomePage(Page):
     def _update_clock(self):
         locale = QLocale(L.current_lang)
         self.clock.setText(locale.toString(QDateTime.currentDateTime(), "HH:mm"))
-        self.date.setText(locale.toString(QDate.currentDate(), "ddd d MMM").upper())
+        self.date.setText(locale.toString(QDate.currentDate(), "ddd d MMM"))
 
     def _open_site(self):
         from ..paths import WEBSITE_URL
@@ -662,7 +665,7 @@ class HomePage(Page):
         else:
             featured = self._now_key if self._now_key in self.manifests else self._pick_featured(last_played)
             self._show_hero(featured, play_times, launch_counts)
-        self.studio_card.set_news(f"{L.t('studio.release').upper()}  ·  V{VERSION}")
+        self.studio_card.set_news(f"{L.t('studio.release')}  ·  V{VERSION}")
 
         self._build_recent(last_played, play_times)
         if self._now_key and self._now_key in self.manifests:

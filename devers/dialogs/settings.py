@@ -8,7 +8,7 @@ from PyQt6.QtCore import QSize, Qt, pyqtSignal
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
                              QFileDialog, QFrame, QHBoxLayout, QLabel,
                              QLineEdit, QMessageBox, QPushButton, QScrollArea,
-                             QVBoxLayout, QWidget)
+                             QVBoxLayout, QWidget, QTabWidget)
 
 from ..covers import clear_cover_cache, cover_cache_stats
 from ..i18n import L
@@ -36,34 +36,46 @@ class SettingsDialog(FadeInDialog):
                 height = min(height, max(560, screen.availableGeometry().height() - 80))
         except Exception:
             pass
-        self.resize(620, height)
+        self.resize(780, min(height, 670))
         self.setStyleSheet(dialog_stylesheet())
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.Shape.NoFrame)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        header = QLabel(L.t("settings.title"))
+        header.setObjectName("DialogTitle")
+        header.setContentsMargins(24, 20, 24, 12)
+        outer.addWidget(header)
+        self.tabs = QTabWidget()
+        self.tabs.setDocumentMode(True)
+        self.tabs.setStyleSheet("""
+            QTabWidget::pane { border: 0; }
+            QTabBar::tab { background: #141416; color: #b0b0b5; padding: 10px 12px; }
+            QTabBar::tab:selected { background: #29292d; color: #fafafa; }
+            QTabBar::tab:hover { color: #ffffff; }
+        """)
+        outer.addWidget(self.tabs, stretch=1)
 
-        content = QWidget()
-        content.setObjectName("SettingsContent")
-        content.setStyleSheet("QWidget#SettingsContent { background: transparent; }")
-        layout = QVBoxLayout(content)
-        layout.setContentsMargins(35, 30, 35, 20)
-        layout.setSpacing(12)
-        scroll.setWidget(content)
-        outer.addWidget(scroll, stretch=1)
+        def page(title):
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.Shape.NoFrame)
+            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            content = QWidget()
+            layout = QVBoxLayout(content)
+            layout.setContentsMargins(24, 24, 24, 20)
+            layout.setSpacing(14)
+            scroll.setWidget(content)
+            self.tabs.addTab(scroll, L.t(title))
+            return layout
 
-        title = QLabel(L.t("settings.title").upper())
-        title.setObjectName("DialogTitle")
-        layout.addWidget(title)
-        sub = QLabel(L.t("settings.subtitle"))
-        sub.setObjectName("DialogSub")
-        layout.addWidget(sub)
-        layout.addSpacing(10)
+        storage = page("settings.section.storage")
+        appearance = page("settings.section.interface")
+        browser = page("settings.section.web")
+        updates = page("settings.section.updates")
+        language = page("settings.section.language")
+        layout = storage
 
         sec1 = QLabel(L.t("settings.section.storage"))
         sec1.setObjectName("SectionTitle")
@@ -107,6 +119,7 @@ class SettingsDialog(FadeInDialog):
         self.auto_cleanup.setChecked(self.config.get("auto_cleanup", True))
         layout.addWidget(self.auto_cleanup)
 
+        layout = appearance
         layout.addSpacing(10)
         sec3 = QLabel(L.t("settings.section.interface"))
         sec3.setObjectName("SectionTitle")
@@ -120,6 +133,7 @@ class SettingsDialog(FadeInDialog):
         self.start_collapsed.setChecked(self.config.get("sidebar_collapsed", False))
         layout.addWidget(self.start_collapsed)
 
+        layout = storage
         layout.addSpacing(10)
         sec_steam = QLabel(L.t("settings.section.steam"))
         sec_steam.setObjectName("SectionTitle")
@@ -143,6 +157,7 @@ class SettingsDialog(FadeInDialog):
         row_steam.addLayout(steam_row)
         layout.addLayout(row_steam)
 
+        layout = updates
         layout.addSpacing(10)
         sec_updates = QLabel(L.t("settings.section.updates"))
         sec_updates.setObjectName("SectionTitle")
@@ -160,6 +175,7 @@ class SettingsDialog(FadeInDialog):
         upd_row.addStretch()
         layout.addLayout(upd_row)
 
+        layout = storage
         layout.addSpacing(10)
         sec_cache = QLabel(L.t("settings.section.cache"))
         sec_cache.setObjectName("SectionTitle")
@@ -179,6 +195,7 @@ class SettingsDialog(FadeInDialog):
         covers_row.addStretch()
         layout.addLayout(covers_row)
 
+        layout = appearance
         layout.addSpacing(10)
         sec_anim = QLabel(L.t("settings.section.animations"))
         sec_anim.setObjectName("SectionTitle")
@@ -211,10 +228,6 @@ class SettingsDialog(FadeInDialog):
         anim_speed_row.addWidget(self.anim_speed_combo)
         layout.addLayout(anim_speed_row)
 
-        anim_hint = QLabel(L.t("settings.animations_hint"))
-        anim_hint.setWordWrap(True)
-        anim_hint.setStyleSheet("color: #6A6A6A; font-size: 11px;")
-        layout.addWidget(anim_hint)
 
         self.animations_cb.toggled.connect(self._update_animation_controls)
         self._update_animation_controls(self.animations_cb.isChecked())
@@ -236,11 +249,8 @@ class SettingsDialog(FadeInDialog):
         self.compact_cards.setChecked(self.config.get("compact_cards", False))
         layout.addWidget(self.compact_cards)
 
-        design_hint = QLabel(L.t("settings.design_hint"))
-        design_hint.setWordWrap(True)
-        design_hint.setStyleSheet("color: #6A6A6A; font-size: 11px;")
-        layout.addWidget(design_hint)
 
+        layout = browser
         layout.addSpacing(10)
         sec_web = QLabel(L.t("settings.section.web"))
         sec_web.setObjectName("SectionTitle")
@@ -272,11 +282,8 @@ class SettingsDialog(FadeInDialog):
         web_buttons.addStretch()
         layout.addLayout(web_buttons)
 
-        web_hint = QLabel(L.t("settings.web_hint"))
-        web_hint.setWordWrap(True)
-        web_hint.setStyleSheet("color: #6A6A6A; font-size: 11px;")
-        layout.addWidget(web_hint)
 
+        layout = language
         layout.addSpacing(10)
         sec4 = QLabel(L.t("settings.section.language"))
         sec4.setObjectName("SectionTitle")
@@ -300,7 +307,8 @@ class SettingsDialog(FadeInDialog):
         row_lang.addLayout(lang_row)
         layout.addLayout(row_lang)
 
-        layout.addStretch()
+        for page_layout in (storage, appearance, browser, updates, language):
+            page_layout.addStretch()
 
         btns = QHBoxLayout()
         btns.setContentsMargins(35, 10, 35, 20)
