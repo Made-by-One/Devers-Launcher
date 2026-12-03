@@ -6,15 +6,14 @@
 <p align="center">Your games. One library. Nothing in the way.</p>
 <p align="center">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-white" alt="Windows, Linux and macOS">
-  <a href="https://github.com/Made-by-One/Devers-Launcher/releases"><img src="https://img.shields.io/badge/stable-v1.6-white" alt="Stable v1.6"></a>
-  <a href="https://github.com/Made-by-One/Devers-Launcher/pull/1"><img src="https://img.shields.io/badge/1.7-in%20development-555555" alt="1.7 in development"></a>
+  <a href="https://github.com/Made-by-One/Devers-Launcher/releases"><img src="https://img.shields.io/github/v/release/Made-by-One/Devers-Launcher?color=white" alt="Latest release"></a>
   <a href="https://github.com/Made-by-One/Devers-Launcher/actions/workflows/tests.yml?query=branch%3Amain"><img src="https://github.com/Made-by-One/Devers-Launcher/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT"></a>
 </p>
 
 Devers is a minimal, monochrome cross-platform game launcher for local games, Steam titles and portable `.dvp` packages created with [Devers Packer](https://github.com/Made-by-One/Devers-Packer).
 
-> **1.7 development preview:** this branch contains the redesigned dashboard, game cards, navigation, extraction panel and reliability improvements. The stable downloadable release remains separate. No 1.7 stable release has been published as part of this update.
+> **Version 1.7** — redesigned interface and cross-platform builds. Linux and macOS support remains experimental.
 
 ## Interface · 1.7
 
@@ -30,7 +29,15 @@ The original Devers visual identity is preserved: black-and-white chrome, sharp 
 
 ### Screenshots
 
-Current interface captures are generated from the real PyQt application using a synthetic demo library. Download the PNG files from the latest successful [Interface screenshots workflow](https://github.com/Made-by-One/Devers-Launcher/actions/workflows/screenshots.yml). No old release images or mockups are used.
+Actual PyQt interface captures with a demonstration library.
+
+| Home | Library |
+| --- | --- |
+| ![Home dashboard](docs/screenshots/home.png) | ![Game library](docs/screenshots/library.png) |
+| **Favorites** | **Extraction panel** |
+| ![Favorites](docs/screenshots/favorites.png) | ![Extraction panel](docs/screenshots/extraction.png) |
+
+[Download screenshots from GitHub Actions](https://github.com/Made-by-One/Devers-Launcher/actions/workflows/screenshots.yml).
 
 ## Features
 
@@ -47,7 +54,7 @@ Current interface captures are generated from the real PyQt application using a 
 
 Download the current executable from [GitHub Releases](https://github.com/Made-by-One/Devers-Launcher/releases). Python is not needed for the packaged version.
 
-### Try the 1.7 development branch
+### Run from source
 
 **Requirements:** Python 3.10+ on Windows, Linux or macOS. Linux/macOS support is experimental; Windows remains the established platform.
 
@@ -75,7 +82,7 @@ Only run games and archives from sources you trust. Archive validation is not a 
 | Linux (experimental) | Native executables, SH, AppImage; Windows EXE via installed Wine | tar.gz |
 | macOS (experimental) | Native executables, SH, APP bundles; Windows EXE via compatible installed Wine | ZIP containing app bundle |
 
-Steam launches through the installed Steam client. Native games must be compatible with the host OS; Windows packages are not automatically portable. Wine is not bundled. Native executables extracted from archives may require manual execute permission. macOS builds are not signed or notarized. CI artifacts are development builds, not published releases.
+Steam launches through the installed Steam client. Native games must be compatible with the host OS; Windows packages are not automatically portable. Wine is not bundled. Native executables extracted from archives may require manual execute permission. macOS builds are not signed or notarized. Development builds are available through GitHub Actions; release packages through GitHub Releases.
 
 ## Settings
 

@@ -1,8 +1,15 @@
 name: Development builds
 on:
   workflow_dispatch:
+    inputs:
+      publish_1_7:
+        description: Publish v1.7 release after all platform builds pass
+        type: boolean
+        default: false
   push:
     branches: [main]
+permissions:
+  contents: read
 jobs:
   build:
     strategy:
@@ -40,3 +47,34 @@ jobs:
             Devers-Launcher-1.7-*.tar.gz
             Devers-Launcher-1.7-*.zip
           if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_1_7)
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Publish version 1.7
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          exe="$(find release-assets -type f -name '*.exe' -print -quit)"
+          linux="$(find release-assets -type f -name 'Devers-Launcher-1.7-linux.tar.gz' -print -quit)"
+          mac="$(find release-assets -type f -name 'Devers-Launcher-1.7-macos.zip' -print -quit)"
+          test -n "$exe" && test -n "$linux" && test -n "$mac"
+          mkdir -p publish
+          cp "$exe" publish/Devers-Launcher-1.7-windows.exe
+          cp "$linux" "$mac" publish/
+          (cd publish && sha256sum * > SHA256SUMS.txt)
+          if gh release view v1.7 >/dev/null 2>&1; then
+            echo "v1.7 already exists; leaving existing release unchanged."
+            exit 0
+          fi
+          gh release create v1.7 publish/* --target "${GITHUB_SHA}" --title "Devers Launcher v1.7" --notes "Redesigned dashboard and library, safer cancellable extraction, improved navigation, and experimental Linux/macOS support. Windows is the established platform. macOS build is unsigned and not notarized. SHA256 checksums included."

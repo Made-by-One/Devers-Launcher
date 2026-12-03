@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+# Packaging
+build/
+dist/
+*.spec
+# Local launcher data (bundled icons and translations remain tracked)
+data/games/
+data/save/
+games/
+devers_config.json
+cache.json
+library.json
+stats.json
+*.log
+# Editors and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
