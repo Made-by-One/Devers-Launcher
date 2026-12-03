@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-white" alt="Windows, Linux and macOS">
   <a href="https://github.com/Made-by-One/Devers-Launcher/releases"><img src="https://img.shields.io/badge/stable-v1.6-white" alt="Stable v1.6"></a>
   <a href="https://github.com/Made-by-One/Devers-Launcher/pull/1"><img src="https://img.shields.io/badge/1.7-in%20development-555555" alt="1.7 in development"></a>
-  <a href="https://github.com/Made-by-One/Devers-Launcher/actions/workflows/tests.yml?query=branch%3Adevers-2.0"><img src="https://github.com/Made-by-One/Devers-Launcher/actions/workflows/tests.yml/badge.svg?branch=devers-2.0" alt="Tests"></a>
+  <a href="https://github.com/Made-by-One/Devers-Launcher/actions/workflows/tests.yml?query=branch%3Amain"><img src="https://github.com/Made-by-One/Devers-Launcher/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT"></a>
 </p>
 
@@ -30,7 +30,7 @@ The original Devers visual identity is preserved: black-and-white chrome, sharp 
 
 ### Screenshots
 
-New screenshots will be added after the 1.7 desktop build has been visually verified. Obsolete 1.x previews have been removed.
+Current interface captures are generated from the real PyQt application using a synthetic demo library. Download the PNG files from the latest successful [Interface screenshots workflow](https://github.com/Made-by-One/Devers-Launcher/actions/workflows/screenshots.yml). No old release images or mockups are used.
 
 ## Features
 
@@ -52,7 +52,7 @@ Download the current executable from [GitHub Releases](https://github.com/Made-b
 **Requirements:** Python 3.10+ on Windows, Linux or macOS. Linux/macOS support is experimental; Windows remains the established platform.
 
 ```bat
-git clone --branch devers-2.0 https://github.com/Made-by-One/Devers-Launcher.git
+git clone --branch main https://github.com/Made-by-One/Devers-Launcher.git
 cd Devers-Launcher
 python -m pip install -r requirements.txt
 python "Devers Launcher.py"
@@ -110,7 +110,7 @@ python -m unittest discover -s tests -v
 
 GitHub Actions runs checks on Windows, Linux and macOS. These automated checks do not replace manual visual testing of the desktop interface.
 
-Follow the [1.7 development pull request](https://github.com/Made-by-One/Devers-Launcher/pull/1) for the ongoing changes.
+Development continues on [main](https://github.com/Made-by-One/Devers-Launcher/tree/main).
 
 ## Related
 
