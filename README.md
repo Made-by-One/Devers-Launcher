@@ -44,6 +44,8 @@ All settings are stored in `devers_config.json`.
 - ⌨️ **Shortcuts:**
   - `Ctrl+F` — focus search
   - `Ctrl+R` — refresh library
+  - `Ctrl+Shift+X` — cancel game extraction
+  - `Ctrl+K` — command palette
   - `Esc` — return to Home
   - `Ctrl+Q` — quit
   
@@ -67,13 +69,14 @@ Steps:
 git clone https://github.com/Made-by-One/Devers-Launcher.git
 cd Devers-Launcher
 pip install -r requirements.txt
-python main.py
+python "Devers Launcher.py"
 ```
 
 ### `requirements.txt`
 
 ```
-PyQt6>=6.6.0
+PyQt6>=6.6
+PyQt6-WebEngine>=6.6
 ```
 
 ---

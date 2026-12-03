@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import time
+import tempfile
 import webbrowser
 import zipfile
 from pathlib import Path
@@ -316,6 +317,7 @@ class LauncherWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+F"), self, activated=self._focus_search)
         QShortcut(QKeySequence("Ctrl+R"), self, activated=self.scan_library)
         QShortcut(QKeySequence("Esc"), self, activated=lambda: self.sidebar.switch("home"))
+        QShortcut(QKeySequence("Ctrl+Shift+X"), self, activated=self._cancel_extraction)
         QShortcut(QKeySequence("Ctrl+Q"), self, activated=self._quit_app)
         QShortcut(QKeySequence("Ctrl+1"), self, activated=lambda: self.sidebar.switch("home"))
         QShortcut(QKeySequence("Ctrl+2"), self, activated=lambda: self.sidebar.switch("library"))
@@ -395,6 +397,10 @@ class LauncherWindow(QMainWindow):
         self.raise_()
         self.activateWindow()
 
+    def _cancel_extraction(self):
+        if self.extract_worker and self.extract_worker.isRunning():
+            self.extract_worker.requestInterruption()
+
     def _quit_app(self):
         self._end_session_on_quit()
         self._shutdown_web()
@@ -403,6 +409,9 @@ class LauncherWindow(QMainWindow):
 
     def _end_session_on_quit(self):
         """Records play time without touching files while a game may run."""
+        if self.extract_worker and self.extract_worker.isRunning():
+            self.extract_worker.requestInterruption()
+            self.extract_worker.wait()
         self._stop_session_timer()
         key = self.active_game_key
         if key and self.game_start_time:
@@ -1014,6 +1023,9 @@ class LauncherWindow(QMainWindow):
         }.get(ext, "dvp")
 
     def play_by_key(self, key):
+        if self.extract_worker and self.extract_worker.isRunning():
+            QMessageBox.information(self, L.t("menu.play"), L.t("launch.extract_busy"))
+            return
         if key not in self.manifests:
             return
         if self.active_game_key and self.game_start_time:
@@ -1074,12 +1086,13 @@ class LauncherWindow(QMainWindow):
             return
 
         dvp_path = meta["path"]
-        safe = "".join(c for c in name if c.isalnum() or c in "._- ") or "game"
         base_temp = self.config.get("temp_dir", str(CACHE_DIR))
-        self.temp_dir = os.path.join(base_temp, safe)
-        if os.path.exists(self.temp_dir):
-            shutil.rmtree(self.temp_dir, ignore_errors=True)
-        os.makedirs(self.temp_dir, exist_ok=True)
+        try:
+            os.makedirs(base_temp, exist_ok=True)
+            self.temp_dir = tempfile.mkdtemp(prefix="devers-game-", dir=base_temp)
+        except OSError as exc:
+            QMessageBox.critical(self, L.t("launch.extract_error"), str(exc))
+            return
 
         self.active_game_key = key
         self.library_page.set_card_progress(key, True, 0)
@@ -1162,15 +1175,28 @@ class LauncherWindow(QMainWindow):
         self.fav_page.set_card_progress(key, False)
 
         if not ok:
+            self.active_game_key = None
+            self.temp_dir = None
+            if err == "cancelled":
+                self.library_page.status.setText(L.t("launch.extract_cancelled"))
+                return
             log.error(f"Распаковка не удалась: {err}")
             QMessageBox.critical(self, L.t("launch.extract_error"), err)
             self.library_page.status.setText(L.t("launch.extract_error"))
             return
 
+        if key is None:
+            shutil.rmtree(path, ignore_errors=True)
+            return
         exe_name = meta.get("exe", "")
         exe_path = None
-        if exe_name:
-            for root, _, files in os.walk(self.temp_dir):
+        exact = meta.get("exe_in_archive", "")
+        if exact:
+            candidate = (Path(path) / exact.replace("\\", "/")).resolve()
+            if candidate.is_relative_to(Path(path).resolve()) and candidate.is_file():
+                exe_path = str(candidate)
+        if exe_name and not exe_path:
+            for root, _, files in os.walk(path):
                 for f in files:
                     if f.lower() == os.path.basename(exe_name).lower():
                         exe_path = os.path.join(root, f)
@@ -1179,12 +1205,15 @@ class LauncherWindow(QMainWindow):
                     break
 
         if not exe_path:
-            detected = detect_executable(self.temp_dir)
+            detected = detect_executable(path)
             if detected:
                 exe_path = detected
                 log.info(f"Автоопределение exe: {detected}")
 
         if not exe_path:
+            shutil.rmtree(path, ignore_errors=True)
+            self.temp_dir = None
+            self.active_game_key = None
             msg = L.t("launch.no_exe", name=meta.get("name", ""))
             log.error(msg)
             QMessageBox.critical(self, L.t("launch.start_error"), msg)
@@ -1192,6 +1221,10 @@ class LauncherWindow(QMainWindow):
             return
 
         self._launch_executable(key, exe_path, meta, keep_temp=True)
+        if not self.game_start_time:
+            shutil.rmtree(path, ignore_errors=True)
+            self.temp_dir = None
+            self.active_game_key = None
 
     def _register_launch(self, key):
         """Count a launch for this game, remember it and refresh stats lines."""

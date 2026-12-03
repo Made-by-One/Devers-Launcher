@@ -4,11 +4,13 @@ import json
 import logging
 import os
 import re
+import shutil
 import zipfile
 from pathlib import Path
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
+from .archive import extract_package, ExtractionCancelled
 from .covers import _cover_cache_file, store_cover_bytes
 from .i18n import L
 from .paths import SUPPORTED_EXTENSIONS
@@ -102,20 +104,14 @@ class ExtractWorker(QThread):
     def run(self):
         try:
             self.status.emit(L.t("launch.extracting", name=""))
-            os.makedirs(self.extract_to, exist_ok=True)
-            with zipfile.ZipFile(self.dvp_path, "r") as zf:
-                names = zf.namelist()
-                total = len(names)
-                for i, name in enumerate(names):
-                    zf.extract(name, self.extract_to)
-                    if i % max(1, total // 100) == 0:
-                        self.progress.emit(int((i / total) * 100))
-                        self.status.emit(f"{i}/{total}")
-            self.progress.emit(100)
+            extract_package(self.dvp_path, self.extract_to,
+                            self.progress.emit, self.isInterruptionRequested)
             self.finished_extract.emit(self.extract_to, True, "")
-        except zipfile.BadZipFile as e:
-            self.finished_extract.emit("", False, f"Bad archive: {e}")
+        except ExtractionCancelled:
+            shutil.rmtree(self.extract_to, ignore_errors=True)
+            self.finished_extract.emit("", False, "cancelled")
         except Exception as e:
+            shutil.rmtree(self.extract_to, ignore_errors=True)
             self.finished_extract.emit("", False, str(e))
 
 
@@ -160,6 +156,7 @@ class ManifestScanner(QThread):
                     exe_name = manifest.get("exe", "") or ""
                     if exe_name and exe_name != "unknown":
                         entry["exe"] = os.path.basename(exe_name)
+                        entry["exe_in_archive"] = exe_name
                     cover_hex = manifest.get("cover_data")
                     if cover_hex and not (cached_cover.exists() and cached_cover.stat().st_size > 0):
                         try:
