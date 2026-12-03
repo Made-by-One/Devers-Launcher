@@ -193,7 +193,7 @@ class LibraryPage(Page):
         self.grid_host = QWidget()
         self.grid_host.setStyleSheet("background: transparent;")
         self.grid = QGridLayout(self.grid_host)
-        self.grid.setSpacing(14)
+        self.grid.setSpacing(16)
         self.grid.setContentsMargins(0, 4, 0, 4)
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 

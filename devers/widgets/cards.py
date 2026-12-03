@@ -16,11 +16,11 @@ from ..theme import (ANIM, BLACK, LINE, LINE_STRONG, SURFACE_2, SURFACE_3,
 from ..utils import human_size, human_time
 
 CARD_WIDTH = 240
-CARD_HEIGHT = 268
+CARD_HEIGHT = 292
 COVER_HEIGHT = 168
 
 COMPACT_CARD_WIDTH = 198
-COMPACT_CARD_HEIGHT = 218
+COMPACT_CARD_HEIGHT = 244
 COMPACT_COVER_HEIGHT = 128
 
 BADGE_LABELS = {
@@ -97,9 +97,12 @@ class GameCard(QFrame):
         self._show_ext = bool(show_ext)
         self._favorite = bool(is_favorite)
         self._hover = False
+        self._running = False
         self.setObjectName("GameCard")
         self.setFixedSize(self._card_width, self._card_height)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAccessibleName(str(meta.get('name', key)))
         self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
 
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -172,7 +175,7 @@ class GameCard(QFrame):
         outer.addWidget(self.cover)
 
         info_wrap = QWidget()
-        info_wrap.setStyleSheet(f"background-color: {BLACK};")
+        info_wrap.setStyleSheet(f"background-color: {SURFACE_2};")
         info = QVBoxLayout(info_wrap)
         info.setContentsMargins(14, 11, 14, 11)
         info.setSpacing(6)
@@ -187,6 +190,7 @@ class GameCard(QFrame):
                 display_name = f"{display_name}{suffix}"
         self._full_name = display_name
         self.name_label = QLabel(self._elided_name(display_name))
+        self.name_label.setTextFormat(Qt.TextFormat.PlainText)
         self.name_label.setToolTip(display_name)
         self.name_label.setStyleSheet(
             f"color: {WHITE}; font-size: 13px; font-weight: bold; background: transparent;"
@@ -208,6 +212,19 @@ class GameCard(QFrame):
         self.stats_label = QLabel(self._stats_text())
         self.stats_label.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 10px; background: transparent;")
         info.addWidget(self.stats_label)
+        self.play_button = QPushButton("▶  " + L.t("menu.play"))
+        self.play_button.setFixedHeight(27)
+        self.play_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.play_button.setStyleSheet(f"""
+            QPushButton {{ background: {SURFACE_3}; color: {WHITE}; border: 1px solid {LINE_STRONG};
+                           font-size: 11px; font-weight: 700; padding: 2px 6px; }}
+            QPushButton:hover, QPushButton:focus {{ background: {WHITE}; color: {BLACK}; }}
+            QPushButton:disabled {{ color: {TEXT_MUTED}; }}
+        """)
+        self.play_button.clicked.connect(lambda: self.play_requested.emit(self.key))
+        self.play_button.setEnabled(not bool(meta.get("error")))
+        self.play_overlay.setEnabled(not bool(meta.get("error")))
+        info.addWidget(self.play_button)
         info.addStretch(1)
 
         self.progress = QProgressBar()
@@ -249,7 +266,16 @@ class GameCard(QFrame):
 
     def update_meta(self, meta, show_ext=None):
         """Refreshes an existing card without rebuilding its widgets."""
+        old_cover = tuple(self.meta.get(k) for k in ('cover_path', 'cover_url', 'cover_data', 'error'))
         self.meta = meta
+        new_cover = tuple(meta.get(k) for k in ('cover_path', 'cover_url', 'cover_data', 'error'))
+        if old_cover != new_cover:
+            self.cover.clear_cover()
+            self.cover.setText(L.t('card.error') if meta.get('error') else L.t('card.no_cover'))
+            if not meta.get('error') and any(new_cover[:3]):
+                QThreadPool.globalInstance().start(self._make_cover_loader(meta))
+        self.play_button.setEnabled(not self._running and not bool(meta.get('error')))
+        self.play_overlay.setEnabled(not self._running and not bool(meta.get('error')))
         if show_ext is not None:
             self._show_ext = bool(show_ext)
         display_name = meta.get("name", "Unknown")
@@ -308,7 +334,11 @@ class GameCard(QFrame):
         self._position_running_badge()
 
     def set_running(self, running):
-        self.running_badge.setVisible(bool(running))
+        self._running = bool(running)
+        self.play_button.setEnabled(not self._running and not bool(self.meta.get('error')))
+        self.play_overlay.setEnabled(not self._running and not bool(self.meta.get('error')))
+        self.play_button.setText(L.t('home.now_playing') if self._running else '▶  ' + L.t('menu.play'))
+        self.running_badge.setVisible(self._running)
         self._position_running_badge()
 
     def _position_running_badge(self):
@@ -329,7 +359,6 @@ class GameCard(QFrame):
         if key != self.key or image.isNull():
             return
         self.cover.set_cover_pixmap(QPixmap.fromImage(image))
-        self.cover.setText("")
 
     def set_progress_value(self, value):
         if not ANIM.enabled():
@@ -401,13 +430,23 @@ class GameCard(QFrame):
         super().paintEvent(event)
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-        color = WHITE if (self._hover and UI.hover_effects) else LINE
+        color = WHITE if (self.hasFocus() or (self._hover and UI.hover_effects)) else LINE_STRONG
         painter.setPen(QPen(QColor(color), 1))
         painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
         if self._hover and UI.hover_effects:
             # small corner accent: a quiet, technical hover cue
             painter.fillRect(QRect(0, 0, 3, 3), QColor(WHITE))
         painter.end()
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.details_requested.emit(self.key)
+            event.accept()
+        elif event.key() == Qt.Key.Key_Space and self.play_button.isEnabled():
+            self.play_requested.emit(self.key)
+            event.accept()
+        else:
+            super().keyPressEvent(event)
 
     def _on_context(self, pos):
         self.context_menu_requested.emit(self.key, self.mapToGlobal(pos))

@@ -40,9 +40,11 @@ class HeroBanner(QFrame):
     def __init__(self):
         super().__init__()
         self.setObjectName("Hero")
-        self.setFixedHeight(266)
+        self.setFixedHeight(310)
         self.setMinimumWidth(360)
         self._pixmap = None
+        self._scaled_cover = None
+        self._scaled_cover_key = None
         self._key = None
         self._name = ""
         self._favorite = False
@@ -70,6 +72,7 @@ class HeroBanner(QFrame):
         root.addStretch(1)
 
         self.name = QLabel("")
+        self.name.setTextFormat(Qt.TextFormat.PlainText)
         self.name.setStyleSheet("color: #FFFFFF; font-size: 32px; font-weight: 900;")
         self.name.setMinimumWidth(10)
         root.addWidget(self.name)
@@ -230,15 +233,14 @@ class HeroBanner(QFrame):
 
         if self._pixmap is not None and not self._pixmap.isNull():
             w, h = rect.width(), rect.height()
-            scaled = self._pixmap.scaled(
-                w, h,
-                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                Qt.TransformationMode.SmoothTransformation,
-            )
-            if scaled.width() > w or scaled.height() > h:
-                scaled = scaled.copy((scaled.width() - w) // 2,
-                                     (scaled.height() - h) // 2, w, h)
-            painter.drawPixmap(0, 0, scaled)
+            cache_key = (self._pixmap.cacheKey(), w, h)
+            if cache_key != self._scaled_cover_key:
+                scaled = self._pixmap.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                             Qt.TransformationMode.SmoothTransformation)
+                self._scaled_cover = scaled.copy(max(0, (scaled.width() - w) // 2),
+                                                 max(0, (scaled.height() - h) // 2), w, h)
+                self._scaled_cover_key = cache_key
+            painter.drawPixmap(0, 0, self._scaled_cover)
 
             horizontal = QLinearGradient(0, 0, w, 0)
             horizontal.setColorAt(0.0, QColor(0, 0, 0, 250))
@@ -271,9 +273,9 @@ class StatTile(QFrame):
     def __init__(self, caption):
         super().__init__()
         self.setObjectName("StatTile")
-        self.setFixedHeight(66)
+        self.setFixedHeight(84)
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 10, 16, 6)
+        layout.setContentsMargins(16, 10, 16, 10)
         layout.setSpacing(2)
         self.value = QLabel("0")
         self.value.setObjectName("BigNumber")
@@ -346,7 +348,6 @@ class RecentTile(QFrame):
         if key != self.key or image.isNull():
             return
         self.cover.set_cover_pixmap(QPixmap.fromImage(image))
-        self.cover.setText("")
 
     def mouseReleaseEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -453,6 +454,8 @@ class HomePage(Page):
         self._now_key = None
         self._now_started = None
         self._featured_key_value = None
+        self._hero_cover_signature = None
+        self._recent_signature = None
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -589,7 +592,6 @@ class HomePage(Page):
             "QScrollBar::add-line, QScrollBar::sub-line { width: 0px; height: 0px; }"
         )
         self.recent_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.recent_scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
         self.recent_host = QWidget()
         self.recent_host.setStyleSheet("background: transparent;")
         self.recent_layout = QHBoxLayout(self.recent_host)
@@ -655,11 +657,10 @@ class HomePage(Page):
 
         if not self.manifests:
             self._featured_key_value = None
+            self._hero_cover_signature = None
             self.hero.set_empty()
         else:
-            featured = self._featured_key_value
-            if featured not in self.manifests:
-                featured = self._pick_featured(last_played)
+            featured = self._now_key if self._now_key in self.manifests else self._pick_featured(last_played)
             self._show_hero(featured, play_times, launch_counts)
         self.studio_card.set_news(f"{L.t('studio.release').upper()}  ·  V{VERSION}")
 
@@ -702,6 +703,10 @@ class HomePage(Page):
         self._load_hero_cover(key, meta)
 
     def _load_hero_cover(self, key, meta):
+        signature = (key, meta.get('cover_path'), meta.get('cover_url'), meta.get('cover_data'))
+        if signature == self._hero_cover_signature:
+            return
+        self._hero_cover_signature = signature
         self.hero.set_cover(None)
         if not (meta.get("cover_path") or meta.get("cover_url") or meta.get("cover_data")):
             return
@@ -713,9 +718,11 @@ class HomePage(Page):
                 data = None
         loader = CoverLoader("hero:" + key, meta.get("cover_path", ""),
                              meta.get("cover_url", ""), data)
-        loader.signals.loaded.connect(
-            lambda k, img: self._on_hero_cover(key, img))
+        loader.signals.loaded.connect(self._receive_hero_cover)
         QThreadPool.globalInstance().start(loader)
+
+    def _receive_hero_cover(self, key, image):
+        self._on_hero_cover(key.removeprefix('hero:'), image)
 
     def _on_hero_cover(self, key, image):
         if key != self._featured_key_value or image.isNull():

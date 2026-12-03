@@ -56,6 +56,8 @@ class NavRail(QWidget):
         button = self.buttons.get(self.active_key)
         if button is None:
             return
+        if self._animation is not None:
+            self._animation.stop()
         self._indicator_h = button.height()
         target = float(button.y())
         duration = ANIM.duration(260) if animate else 0
@@ -78,7 +80,7 @@ class NavRail(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
         painter.fillRect(
-            QRectF(0, self._indicator_y, self.width(), self._indicator_h),
+            QRectF(0, self._indicator_y + 2, self.width(), self._indicator_h - 4),
             QColor(WHITE),
         )
         painter.end()
@@ -197,7 +199,8 @@ class CollapsibleSidebar(QFrame):
         btn.setObjectName("NavButton")
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
         btn.setToolTip(text)
-        btn.setFixedHeight(40)
+        btn.setFixedHeight(44)
+        btn.setAccessibleName(text)
         btn.setProperty("nav_icon_name", icon_name)
         btn.setProperty("nav_text", text.upper())
         if is_toggle:
@@ -220,17 +223,17 @@ class CollapsibleSidebar(QFrame):
         active = btn.isChecked()
 
         if collapsed:
-            icon = self._nav_icon(icon_name, 20)
+            icon = get_icon_tinted(icon_name, 20, QColor(BLACK if active else WHITE)) or self._nav_icon(icon_name, 20)
             if icon is not None:
                 btn.setIcon(icon)
                 btn.setIconSize(QSize(20, 20))
                 btn.setText("")
             btn.setStyleSheet(self._style(True, active))
         else:
-            icon = self._nav_icon(icon_name, 16)
+            icon = get_icon_tinted(icon_name, 18, QColor(BLACK if active else WHITE)) or self._nav_icon(icon_name, 18)
             if icon is not None:
                 btn.setIcon(icon)
-                btn.setIconSize(QSize(16, 16))
+                btn.setIconSize(QSize(18, 18))
                 btn.setText(f"   {text}")
             else:
                 btn.setText(f"   {text}")
@@ -242,7 +245,7 @@ class CollapsibleSidebar(QFrame):
         bg = "transparent"
         fg = BLACK if active else "#8C8C8C"
         weight = "800" if active else "600"
-        fs = "17px" if collapsed else "10px"
+        fs = "17px" if collapsed else "12px"
         hover_bg = "transparent" if active else SURFACE
         hover_fg = BLACK if active else WHITE
         return f"""
@@ -288,6 +291,8 @@ class CollapsibleSidebar(QFrame):
         self.page_changed.emit(key)
 
     def toggle(self):
+        if getattr(self, '_anim_group', None) is not None:
+            self._anim_group.stop()
         self.is_collapsed = not self.is_collapsed
         target = self.COLLAPSED if self.is_collapsed else self.EXPANDED
         duration = ANIM.duration(240)

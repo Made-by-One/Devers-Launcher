@@ -28,7 +28,7 @@ _cover_failures = set()
 
 
 def _cover_hash(source: str) -> str:
-    return hashlib.sha1(source.encode("utf-8", "ignore")).hexdigest()
+    return hashlib.sha1(source if isinstance(source, bytes) else source.encode("utf-8", "ignore")).hexdigest()
 
 
 def _cover_cache_file(source: str) -> Path:

@@ -1,0 +1,67 @@
+"""Headless Qt smoke tests for the redesigned widgets."""
+import os
+import unittest
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PyQt6.QtWidgets import QApplication
+from PyQt6.QtGui import QPixmap
+from PyQt6.QtCore import Qt
+from devers.widgets.cards import GameCard
+from devers.widgets.sidebar import CollapsibleSidebar
+from devers.widgets.transfer import TransferPanel
+from devers.pages.home import HeroBanner, StatTile
+
+
+class WidgetTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_card_play_button_and_running_state(self):
+        card = GameCard("demo", {"name": "Demo", "size": 1})
+        calls = []
+        card.play_requested.connect(calls.append)
+        card.play_button.click()
+        self.assertEqual(calls, ["demo"])
+        card.set_running(True)
+        self.assertFalse(card.play_button.isEnabled())
+        card.set_running(False)
+        self.assertTrue(card.play_button.isEnabled())
+        card.close()
+
+    def test_cover_not_erased_by_label(self):
+        card = GameCard("demo", {"name": "Demo", "size": 1})
+        image = QPixmap(32, 32)
+        image.fill(Qt.GlobalColor.white)
+        card._on_cover_loaded("demo", image.toImage())
+        self.assertFalse(card.cover.pixmap().isNull())
+        card.close()
+
+    def test_sidebar_switch(self):
+        sidebar = CollapsibleSidebar()
+        sidebar.set_active("library", animate=False)
+        self.assertTrue(sidebar.btn_library.isChecked())
+        self.assertFalse(sidebar.btn_home.isChecked())
+        sidebar.close()
+
+    def test_transfer_panel(self):
+        panel = TransferPanel()
+        panel.begin("Demo")
+        panel.update_bytes(50, 100)
+        self.assertEqual(panel.bar.value(), 50)
+        panel.cancelling()
+        self.assertFalse(panel.cancel.isEnabled())
+        panel.finish()
+
+    def test_home_widgets(self):
+        hero = HeroBanner()
+        hero.set_empty()
+        tile = StatTile("Games")
+        tile.set_value(12)
+        self.assertEqual(tile.value.text(), "12")
+        hero.close()
+        tile.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
