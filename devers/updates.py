@@ -72,6 +72,12 @@ def pick_update_asset(assets):
     best = None
     for asset in assets:
         name = str(asset.get("name", "")).lower()
+        markers = ("windows", "linux", "macos", "darwin")
+        expected = ("windows",) if os.name == "nt" else (("macos", "darwin") if sys.platform == "darwin" else ("linux",))
+        if any(m in name for m in markers) and not any(m in name for m in expected):
+            continue
+        if os.name != "nt" and not any(m in name for m in expected):
+            continue
         for rank, ext in enumerate(preferred):
             if name.endswith(ext):
                 score = (len(preferred) - rank) * 10

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
+from .platform_launch import is_native_candidate
 from .archive import extract_package, ExtractionCancelled
 from .covers import _cover_cache_file, store_cover_bytes
 from .i18n import L
@@ -46,14 +47,15 @@ def detect_executable(root) -> str:
         if depth >= 3:
             dirs[:] = []
         for f in files:
-            if not f.lower().endswith(".exe"):
-                continue
             full = os.path.join(cur, f)
+            native = os.name != "nt" and is_native_candidate(full)
+            if not f.lower().endswith(".exe") and not native:
+                continue
             try:
                 size = os.path.getsize(full)
             except OSError:
                 size = 0
-            score = _exe_score(f, size, depth)
+            score = size + 10**12 if native else _exe_score(f, size, depth)
             if score < 0:
                 continue
             if best is None or score > best[0]:
@@ -133,7 +135,7 @@ class ManifestScanner(QThread):
             return "dvp"
         if ext == ".zip":
             return "zip"
-        if ext in (".bat", ".cmd"):
+        if ext in (".bat", ".cmd", ".sh"):
             return "script"
         if ext in (".lnk", ".url"):
             return "shortcut"

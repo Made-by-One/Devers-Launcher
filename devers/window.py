@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (QApplication, QFileDialog, QFrame,
                              QPushButton, QStackedWidget, QSystemTrayIcon,
                              QTabBar, QVBoxLayout, QWidget)
 
+from .platform_launch import launch_command, is_native_candidate
 from .covers import clear_cover_cache, cover_cache_stats  # noqa: F401 (re-export)
 from .dialogs.about import AboutDialog
 from .dialogs.settings import SettingsDialog
@@ -1043,7 +1044,8 @@ class LauncherWindow(QMainWindow):
         ext = os.path.splitext(path)[1].lower()
         return {
             ".dvp": "dvp", ".zip": "zip", ".exe": "exe",
-            ".bat": "script", ".cmd": "script",
+            ".bat": "script", ".cmd": "script", ".sh": "script",
+            ".appimage": "exe", ".bin": "exe", ".run": "exe", ".app": "exe",
             ".lnk": "shortcut", ".url": "shortcut",
         }.get(ext, "dvp")
 
@@ -1143,7 +1145,7 @@ class LauncherWindow(QMainWindow):
         try:
             cwd = os.path.dirname(exe_path) or None
             flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-            is_script = exe_path.lower().endswith((".bat", ".cmd"))
+            is_script = os.name == "nt" and exe_path.lower().endswith((".bat", ".cmd"))
             process = None
             if is_script:
                 # cmd.exe exits as soon as the script finishes; the script
@@ -1153,7 +1155,7 @@ class LauncherWindow(QMainWindow):
                 names = game_exe_names(cwd) if cwd else []
             else:
                 process = subprocess.Popen(
-                    [exe_path], cwd=cwd, shell=False, creationflags=flags)
+                    launch_command(exe_path), cwd=cwd, shell=False, creationflags=flags)
                 names = [os.path.basename(exe_path).lower()]
                 extra = game_exe_names(cwd) if cwd else []
                 names.extend(n for n in extra if n not in names)
@@ -1554,7 +1556,7 @@ class LauncherWindow(QMainWindow):
 
         for p in paths:
             try:
-                if os.path.isdir(p):
+                if os.path.isdir(p) and not (sys.platform == 'darwin' and p.lower().endswith('.app')):
                     key = self._external_key(p)
                     if key in self.external:
                         continue
@@ -1570,7 +1572,7 @@ class LauncherWindow(QMainWindow):
                     continue
 
                 ext = os.path.splitext(p)[1].lower()
-                if ext not in SUPPORTED_EXTENSIONS:
+                if ext not in SUPPORTED_EXTENSIONS and not (os.name != 'nt' and is_native_candidate(p)):
                     continue
 
                 if ext in (".dvp", ".zip"):
@@ -1587,7 +1589,7 @@ class LauncherWindow(QMainWindow):
                     key = self._external_key(p)
                     if key in self.external:
                         continue
-                    if ext in (".bat", ".cmd"):
+                    if ext in (".bat", ".cmd", ".sh"):
                         game_type = "script"
                     elif ext in (".lnk", ".url"):
                         game_type = "shortcut"
@@ -1598,7 +1600,7 @@ class LauncherWindow(QMainWindow):
                         "name": prettify_stem(p),
                         "path": p,
                         "exe": p,
-                        "size": os.path.getsize(p),
+                        "size": dir_size(p) if os.path.isdir(p) else os.path.getsize(p),
                         "added": time.time(),
                     }
                     added += 1

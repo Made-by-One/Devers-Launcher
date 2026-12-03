@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from .paths import STEAM_CDN_HEADER
+from .platform_launch import is_native_candidate
 
 log = logging.getLogger("Devers")
 
@@ -256,7 +257,7 @@ def game_exe_names(path, limit=32):
 
     def add(entry):
         name = entry.name.lower()
-        if not name.endswith(".exe") or name in seen:
+        if name in seen or not (name.endswith(".exe") or (os.name != "nt" and is_native_candidate(entry.path))):
             return
         if any(name.startswith(noise) for noise in EXE_NOISE):
             return

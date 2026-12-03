@@ -5,18 +5,18 @@
 <h1 align="center">✦ Devers Launcher</h1>
 <p align="center">Your games. One library. Nothing in the way.</p>
 <p align="center">
-  <img src="https://img.shields.io/badge/platform-Windows-white" alt="Windows">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-white" alt="Windows, Linux and macOS">
   <a href="https://github.com/Made-by-One/Devers-Launcher/releases"><img src="https://img.shields.io/badge/stable-v1.6-white" alt="Stable v1.6"></a>
-  <a href="https://github.com/Made-by-One/Devers-Launcher/pull/1"><img src="https://img.shields.io/badge/2.0-in%20development-555555" alt="2.0 in development"></a>
+  <a href="https://github.com/Made-by-One/Devers-Launcher/pull/1"><img src="https://img.shields.io/badge/1.7-in%20development-555555" alt="1.7 in development"></a>
   <a href="https://github.com/Made-by-One/Devers-Launcher/actions/workflows/tests.yml?query=branch%3Adevers-2.0"><img src="https://github.com/Made-by-One/Devers-Launcher/actions/workflows/tests.yml/badge.svg?branch=devers-2.0" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT"></a>
 </p>
 
-Devers is a minimal, monochrome Windows game launcher for local games, Steam titles and portable `.dvp` packages created with [Devers Packer](https://github.com/Made-by-One/Devers-Packer).
+Devers is a minimal, monochrome cross-platform game launcher for local games, Steam titles and portable `.dvp` packages created with [Devers Packer](https://github.com/Made-by-One/Devers-Packer).
 
-> **2.0 development preview:** this branch contains the redesigned dashboard, game cards, navigation, extraction panel and reliability improvements. The stable downloadable release remains separate. No 2.0 executable has been published as part of this update.
+> **1.7 development preview:** this branch contains the redesigned dashboard, game cards, navigation, extraction panel and reliability improvements. The stable downloadable release remains separate. No 1.7 stable release has been published as part of this update.
 
-## Interface · 2.0
+## Interface · 1.7
 
 | Area | What's new |
 | --- | --- |
@@ -30,13 +30,7 @@ The original Devers visual identity is preserved: black-and-white chrome, sharp 
 
 ### Screenshots
 
-The following screenshots show the **previous 1.x interface**, not the redesigned 2.0 build. Updated screenshots will need to be captured from the running 2.0 application.
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Made-by-One/Made-by-One.github.io/main/preview_launcher/preview_launcher_1.png" alt="Previous 1.x launcher preview 1" width="400">
-  <img src="https://raw.githubusercontent.com/Made-by-One/Made-by-One.github.io/main/preview_launcher/preview_launcher_2.png" alt="Previous 1.x launcher preview 2" width="400">
-  <img src="https://raw.githubusercontent.com/Made-by-One/Made-by-One.github.io/main/preview_launcher/preview_launcher_3.png" alt="Previous 1.x launcher preview 3" width="800">
-</p>
+New screenshots will be added after the 1.7 desktop build has been visually verified. Obsolete 1.x previews have been removed.
 
 ## Features
 
@@ -53,9 +47,9 @@ The following screenshots show the **previous 1.x interface**, not the redesigne
 
 Download the current executable from [GitHub Releases](https://github.com/Made-by-One/Devers-Launcher/releases). Python is not needed for the packaged version.
 
-### Try the 2.0 development branch
+### Try the 1.7 development branch
 
-**Requirements:** Windows 10/11 and Python 3.10+.
+**Requirements:** Python 3.10+ on Windows, Linux or macOS. Linux/macOS support is experimental; Windows remains the established platform.
 
 ```bat
 git clone --branch devers-2.0 https://github.com/Made-by-One/Devers-Launcher.git
@@ -72,6 +66,16 @@ Dependencies: PyQt6 6.6+ and PyQt6-WebEngine 6.6+.
 4. Cancel extraction if needed; when a game closes, temporary files are cleaned if auto-cleanup is enabled.
 
 Only run games and archives from sources you trust. Archive validation is not a malware scanner.
+
+## Platform support
+
+| Platform | Local game support | Build |
+| --- | --- | --- |
+| Windows | EXE, BAT, CMD and existing DVP/ZIP workflow | EXE |
+| Linux (experimental) | Native executables, SH, AppImage; Windows EXE via installed Wine | tar.gz |
+| macOS (experimental) | Native executables, SH, APP bundles; Windows EXE via compatible installed Wine | ZIP containing app bundle |
+
+Steam launches through the installed Steam client. Native games must be compatible with the host OS; Windows packages are not automatically portable. Wine is not bundled. Native executables extracted from archives may require manual execute permission. macOS builds are not signed or notarized. CI artifacts are development builds, not published releases.
 
 ## Settings
 
@@ -104,9 +108,9 @@ python -m compileall -q devers tests
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs checks on Windows. These automated checks do not replace manual visual testing of the desktop interface.
+GitHub Actions runs checks on Windows, Linux and macOS. These automated checks do not replace manual visual testing of the desktop interface.
 
-Follow the [2.0 development pull request](https://github.com/Made-by-One/Devers-Launcher/pull/1) for the ongoing changes.
+Follow the [1.7 development pull request](https://github.com/Made-by-One/Devers-Launcher/pull/1) for the ongoing changes.
 
 ## Related
 

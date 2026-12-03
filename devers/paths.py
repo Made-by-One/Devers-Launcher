@@ -6,7 +6,7 @@ import shutil
 import sys
 from pathlib import Path
 
-VERSION = "1.6"
+VERSION = "1.7"
 
 
 def _is_writable(path: Path) -> bool:
@@ -25,6 +25,13 @@ def get_base_dir() -> Path:
     A packaged launcher may sit in a read-only folder (Program Files).  In
     that case user data goes to %LOCALAPPDATA% so the app still starts.
     """
+    if getattr(sys, "frozen", False) and os.name != "nt":
+        if sys.platform == "darwin":
+            root = Path.home() / "Library" / "Application Support" / "Devers Launcher"
+        else:
+            root = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "devers-launcher"
+        root.mkdir(parents=True, exist_ok=True)
+        return root
     if getattr(sys, "frozen", False):
         root = Path(sys.executable).resolve().parent
         if _is_writable(root):
@@ -177,7 +184,7 @@ def migrate_legacy() -> None:
 
 
 ARCHIVE_EXTENSIONS = (".dvp", ".zip")
-DIRECT_EXTENSIONS = (".exe", ".bat", ".cmd", ".lnk", ".url")
+DIRECT_EXTENSIONS = (".exe", ".bat", ".cmd", ".lnk", ".url") if os.name == "nt" else (".exe", ".sh", ".appimage", ".bin", ".run", ".app")
 SUPPORTED_EXTENSIONS = ARCHIVE_EXTENSIONS + DIRECT_EXTENSIONS
 
 GITHUB_REPO = "Made-by-One/Devers-Launcher"
