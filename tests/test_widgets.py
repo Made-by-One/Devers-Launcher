@@ -81,6 +81,20 @@ class WidgetTests(unittest.TestCase):
         self.assertEqual(dialog.auto_cleanup.isChecked(), DEFAULT_CONFIG["auto_cleanup"])
         dialog.close()
 
+    def test_poster_card_and_details_disclosure(self):
+        from devers.pages.game import GameDetailPage
+        card = GameCard("demo", {"name": "Demo", "size": 1})
+        self.assertGreater(card.cover.height(), card.width())
+        self.assertTrue(card.play_button.isEnabled())
+        card.close()
+        page = GameDetailPage("demo", {"name": "Demo", "size": 1, "type": "exe"}, {}, {})
+        self.assertFalse(page.details_toggle.isChecked())
+        page.details_toggle.click()
+        self.assertTrue(page.details_toggle.isChecked())
+        page.details_toggle.click()
+        self.assertFalse(page.details_toggle.isChecked())
+        page.close()
+
     def test_home_widgets(self):
         hero = HeroBanner()
         hero.set_empty()

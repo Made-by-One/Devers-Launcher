@@ -43,7 +43,7 @@ def _clear_layout(layout):
 def _micro(text, color=TEXT_MUTED):
     label = QLabel(text)
     label.setStyleSheet(
-        f"color: {color}; font-size: 9px; font-weight: 700; letter-spacing: 2px;"
+        f"color: {color}; font-size: 9px; font-weight: 700; letter-spacing: 0px;"
         "background: transparent;")
     return label
 
@@ -63,7 +63,7 @@ class GameHero(QFrame):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._pixmap = None
-        self.setFixedHeight(248)
+        self.setFixedHeight(320)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         layout = QVBoxLayout(self)
@@ -82,7 +82,7 @@ class GameHero(QFrame):
             f"color: {TEXT_DIM}; font-size: 11px; background: transparent;")
         self.genres = QLabel("")
         self.genres.setStyleSheet(
-            f"color: {TEXT_MUTED}; font-size: 10px; letter-spacing: 1px;"
+            f"color: {TEXT_MUTED}; font-size: 10px; letter-spacing: 0px;"
             "background: transparent;")
 
         layout.addWidget(self.eyebrow)
@@ -155,19 +155,19 @@ class StatTile(QFrame):
     def __init__(self, title, parent=None):
         super().__init__(parent)
         self.setObjectName("GameStat")
-        self.setFixedHeight(56)
+        self.setFixedHeight(78)
         self.setStyleSheet(
-            "QFrame#GameStat { background-color: transparent; border: none; }")
+            f"QFrame#GameStat {{ background-color: {SURFACE_2}; border: 1px solid {LINE}; border-radius: 8px; }}")
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 10, 14, 6)
+        layout.setContentsMargins(14, 12, 14, 10)
         layout.setSpacing(1)
         self.value = QLabel("—")
         self.value.setStyleSheet(
             "color: #FFFFFF; font-size: 20px; font-weight: 900;"
             "letter-spacing: -0.5px; background: transparent;")
         self.label = _micro(title)
-        layout.addWidget(self.value)
         layout.addWidget(self.label)
+        layout.addWidget(self.value)
 
     def set_value(self, value):
         self.value.setText(str(value))
@@ -382,12 +382,13 @@ class GameDetailPage(Page):
         outer.addWidget(scroll, stretch=1)
 
         content = QWidget()
-        content.setStyleSheet("background: transparent;")
+        content.setObjectName("GamePageContent")
+        content.setStyleSheet("QWidget#GamePageContent { background: transparent; }")
         scroll.setWidget(content)
 
         root = QVBoxLayout(content)
         root.setContentsMargins(36, 22, 36, 28)
-        root.setSpacing(18)
+        root.setSpacing(24)
 
         self.hero = GameHero()
         root.addWidget(self.hero)
@@ -439,9 +440,18 @@ class GameDetailPage(Page):
         self.details_layout.setContentsMargins(0, 0, 0, 0)
         self.details_layout.setSpacing(0)
         self.details_body.addWidget(self.details_card)
+        self.details_toggle = QPushButton("▸  " + L.t("game.details"))
+        self.details_toggle.setCheckable(True)
+        self.details_toggle.setStyleSheet(self._tool_style())
+        self.details_toggle.setMinimumHeight(36)
+        self.details_toggle.setAccessibleName(L.t("game.details"))
+        self.details_toggle.toggled.connect(details_box.setVisible)
+        self.details_toggle.toggled.connect(lambda expanded: self.details_toggle.setText(
+            ("▾  " if expanded else "▸  ") + L.t("game.details")))
+        details_box.hide()
+        right.addWidget(self.details_toggle)
         right.addWidget(details_box)
         right.addStretch(1)
-        split.addLayout(right, stretch=1)
         root.addLayout(split)
 
         # --- achievements --------------------------------------------------
@@ -459,6 +469,8 @@ class GameDetailPage(Page):
         self.videos_box, self.videos_body = self._section(L.t("game.videos"))
         self.videos_box.setVisible(self._is_steam)
         root.addWidget(self.videos_box)
+        root.addLayout(right)
+        root.addStretch(1)
 
         self._populate_local()
         if self._is_steam:
@@ -513,8 +525,9 @@ class GameDetailPage(Page):
         folder.clicked.connect(lambda: self.folder_requested.emit(self.key))
         layout.addWidget(folder)
 
-        self.play_btn = QPushButton("▶   " + L.t("game.play").upper())
-        self.play_btn.setFixedHeight(34)
+        self.play_btn = QPushButton("▶   " + L.t("game.play"))
+        self.play_btn.setFixedHeight(38)
+        self.play_btn.setMinimumWidth(128)
         self.play_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.play_btn.setStyleSheet(primary_button_style())
         self.play_btn.clicked.connect(self._on_play_clicked)
@@ -533,7 +546,7 @@ class GameDetailPage(Page):
             QPushButton {{
                 background-color: transparent; color: {WHITE};
                 border: 1px solid {WHITE}; padding: 9px 16px;
-                font-size: 10px; font-weight: 800; letter-spacing: 1px;
+                font-size: 10px; font-weight: 800; letter-spacing: 0px;
             }}
             QPushButton:hover {{ background-color: {WHITE}; color: {BLACK}; }}
             QPushButton:pressed {{ background-color: {SURFACE_3}; color: {WHITE}; }}
@@ -546,11 +559,11 @@ class GameDetailPage(Page):
             return
         self._running = running
         if running:
-            self.play_btn.setText("■   " + L.t("launch.stop").upper())
+            self.play_btn.setText("■   " + L.t("launch.stop"))
             self.play_btn.setToolTip(L.t("launch.stop_game"))
             self.play_btn.setStyleSheet(self._stop_style())
         else:
-            self.play_btn.setText("▶   " + L.t("game.play").upper())
+            self.play_btn.setText("▶   " + L.t("game.play"))
             self.play_btn.setToolTip("")
             self.play_btn.setStyleSheet(primary_button_style())
 
@@ -596,10 +609,10 @@ class GameDetailPage(Page):
 
         head = QHBoxLayout()
         head.setSpacing(10)
-        label = QLabel(title.upper())
+        label = QLabel(title)
         label.setStyleSheet(
             f"color: {WHITE}; font-size: 10px; font-weight: 800;"
-            "letter-spacing: 3px; background: transparent;")
+            "letter-spacing: 0px; background: transparent;")
         head.addWidget(label)
         line = QFrame()
         line.setFixedHeight(1)
@@ -733,7 +746,7 @@ class GameDetailPage(Page):
             QPushButton {{
                 background-color: transparent; color: {TEXT_DIM};
                 border: 1px solid {LINE}; padding: 8px 12px;
-                font-size: 9px; font-weight: 700; letter-spacing: 1px;
+                font-size: 9px; font-weight: 700; letter-spacing: 0px;
             }}
             QPushButton:hover {{ color: {WHITE}; border-color: {WHITE}; }}
         """

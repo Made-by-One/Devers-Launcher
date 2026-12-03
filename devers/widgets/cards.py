@@ -15,13 +15,13 @@ from ..theme import (ANIM, BLACK, LINE, LINE_STRONG, SURFACE_2, SURFACE_3,
                      TEXT_DIM, TEXT_MUTED, UI, WHITE, draw_scanline)
 from ..utils import human_size, human_time
 
-CARD_WIDTH = 240
-CARD_HEIGHT = 292
-COVER_HEIGHT = 168
+CARD_WIDTH = 204
+CARD_HEIGHT = 394
+COVER_HEIGHT = 280
 
-COMPACT_CARD_WIDTH = 198
-COMPACT_CARD_HEIGHT = 244
-COMPACT_COVER_HEIGHT = 128
+COMPACT_CARD_WIDTH = 180
+COMPACT_CARD_HEIGHT = 290
+COMPACT_COVER_HEIGHT = 178
 
 BADGE_LABELS = {
     "steam": "STEAM",
@@ -37,7 +37,7 @@ BADGE_LABELS = {
 def badge_style(kind: str) -> str:
     """Monochrome badge: white hairline on a translucent black plate."""
     return ("background-color: rgba(0, 0, 0, 215); color: #FFFFFF; "
-            "border: 1px solid rgba(255, 255, 255, 110);")
+            "border: 1px solid rgba(255, 255, 255, 110); border-radius: 4px;")
 
 
 class CoverImage(QLabel):
@@ -117,7 +117,7 @@ class GameCard(QFrame):
         self.cover.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.cover.setStyleSheet(
             f"background-color: {SURFACE_3}; color: {TEXT_MUTED}; font-size: 10px;"
-            "letter-spacing: 2px;"
+            "letter-spacing: 0px;"
         )
         self.cover.setText(L.t("card.no_cover"))
 
@@ -125,7 +125,7 @@ class GameCard(QFrame):
             self.cover.setText(L.t("card.error"))
             self.cover.setStyleSheet(
                 f"background-color: {SURFACE_3}; color: {WHITE}; font-size: 10px;"
-                "letter-spacing: 2px;"
+                "letter-spacing: 0px;"
             )
         elif meta.get("cover_path") or meta.get("cover_url") or meta.get("cover_data"):
             QThreadPool.globalInstance().start(self._make_cover_loader(meta))
@@ -134,9 +134,10 @@ class GameCard(QFrame):
         self.badge.setText(BADGE_LABELS.get(str(meta.get("type", "")), ""))
         self.badge.setStyleSheet(
             badge_style(str(meta.get("type", "")))
-            + "padding: 3px 8px; font-size: 9px; font-weight: bold; letter-spacing: 2px;"
+            + "padding: 3px 8px; font-size: 9px; font-weight: bold; letter-spacing: 0px;"
         )
         self.badge.setVisible(bool(self.badge.text()))
+        self.badge.setAccessibleName(self.badge.text())
         self.badge.adjustSize()
         self.badge.move(10, 10)
         if self.badge.isVisible():
@@ -213,11 +214,11 @@ class GameCard(QFrame):
         self.stats_label.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 10px; background: transparent;")
         info.addWidget(self.stats_label)
         self.play_button = QPushButton("▶  " + L.t("menu.play"))
-        self.play_button.setFixedHeight(27)
+        self.play_button.setFixedHeight(32)
         self.play_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.play_button.setStyleSheet(f"""
             QPushButton {{ background: {SURFACE_3}; color: {WHITE}; border: 1px solid {LINE_STRONG};
-                           font-size: 11px; font-weight: 700; padding: 2px 6px; }}
+                           font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }}
             QPushButton:hover, QPushButton:focus {{ background: {WHITE}; color: {BLACK}; }}
             QPushButton:disabled {{ color: {TEXT_MUTED}; }}
         """)
@@ -250,7 +251,7 @@ class GameCard(QFrame):
         self.fav_btn.setText("★" if is_favorite else "☆")
         self.fav_btn.setToolTip(
             L.t("card.unfavorite") if is_favorite else L.t("card.favorite"))
-        color = WHITE if is_favorite else "#5E5E5E"
+        color = WHITE if is_favorite else TEXT_MUTED
         self.fav_btn.setStyleSheet(f"""
             QPushButton {{
                 background-color: transparent; color: {color};
@@ -352,7 +353,7 @@ class GameCard(QFrame):
             fm = QFontMetrics(self.font())
         except Exception:
             return text
-        return fm.elidedText(text, Qt.TextElideMode.ElideRight, self._card_width - 100)
+        return fm.elidedText(text, Qt.TextElideMode.ElideRight, max(60, self._card_width - 64))
 
     def _on_cover_loaded(self, key, image):
         if key != self.key or image.isNull():
@@ -428,13 +429,10 @@ class GameCard(QFrame):
     def paintEvent(self, event):
         super().paintEvent(event)
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         color = WHITE if (self.hasFocus() or (self._hover and UI.hover_effects)) else LINE_STRONG
         painter.setPen(QPen(QColor(color), 1))
-        painter.drawRect(self.rect().adjusted(0, 0, -1, -1))
-        if self._hover and UI.hover_effects:
-            # small corner accent: a quiet, technical hover cue
-            painter.fillRect(QRect(0, 0, 3, 3), QColor(WHITE))
+        painter.drawRoundedRect(self.rect().adjusted(0, 0, -1, -1), 6, 6)
         painter.end()
 
     def keyPressEvent(self, event):

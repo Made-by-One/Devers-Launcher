@@ -192,9 +192,10 @@ class LibraryPage(Page):
         self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
         self.grid_host = QWidget()
-        self.grid_host.setStyleSheet("background: transparent;")
+        self.grid_host.setObjectName("LibraryGrid")
+        self.grid_host.setStyleSheet("QWidget#LibraryGrid { background: transparent; }")
         self.grid = QGridLayout(self.grid_host)
-        self.grid.setSpacing(16)
+        self.grid.setSpacing(18)
         self.grid.setContentsMargins(0, 4, 0, 4)
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
@@ -318,7 +319,7 @@ class LibraryPage(Page):
 
     def _columns(self):
         w = self.scroll.viewport().width() if hasattr(self, "scroll") else 800
-        cols = max(1, (w - 20) // (self._base_card_width() + 14))
+        cols = max(1, (w + self.grid.spacing()) // (self._base_card_width() + self.grid.spacing()))
         return min(cols, 6)
 
     def render(self, manifests):
