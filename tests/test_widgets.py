@@ -95,6 +95,20 @@ class WidgetTests(unittest.TestCase):
         self.assertFalse(page.details_toggle.isChecked())
         page.close()
 
+    def test_responsive_poster_dimensions(self):
+        from devers.widgets.cards import SkeletonCard, card_dimensions
+        for compact in (False, True):
+            card = GameCard("demo", {"name": "Demo"}, compact=compact)
+            skeleton = SkeletonCard(compact=compact)
+            for width in (180, 204, 260):
+                card.set_card_width(width)
+                skeleton.set_card_width(width)
+                self.assertEqual(card.height(), card_dimensions(width, compact)[2])
+                self.assertEqual(card.height(), skeleton.height())
+                self.assertEqual(card.cover.height(), card_dimensions(width, compact)[1])
+            card.close()
+            skeleton.close()
+
     def test_home_widgets(self):
         hero = HeroBanner()
         hero.set_empty()

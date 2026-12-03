@@ -2,7 +2,7 @@
 
 from PyQt6.QtCore import QPoint, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QAction, QPixmap
-from PyQt6.QtWidgets import (QComboBox, QFrame, QGridLayout, QHBoxLayout,
+from PyQt6.QtWidgets import (QComboBox, QFrame, QGridLayout, QHBoxLayout, QBoxLayout,
                              QLabel, QLineEdit, QMenu, QPushButton,
                              QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
@@ -96,8 +96,9 @@ class LibraryPage(Page):
         layout.addLayout(header)
 
         # --- toolbar --------------------------------------------------------
-        toolbar_row = QHBoxLayout()
+        toolbar_row = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         toolbar_row.setSpacing(8)
+        self._toolbar_row = toolbar_row
 
         self.add_btn = QPushButton("+  " + L.t("library.add_game"))
         self.add_btn.setStyleSheet(primary_button_style())
@@ -126,6 +127,9 @@ class LibraryPage(Page):
         toolbar_row.addWidget(self.more_btn)
 
         toolbar_row.addStretch()
+        self._filters_row = QHBoxLayout()
+        self._filters_row.setSpacing(8)
+        toolbar_row.addLayout(self._filters_row)
 
         self.filter_buttons = {}
         for mode, key in (("all", "library.filter.all"),
@@ -138,7 +142,7 @@ class LibraryPage(Page):
             btn.clicked.connect(lambda _=False, m=mode: self.set_filter(m))
             btn.setStyleSheet(self._filter_style(mode == self.filter_mode))
             self.filter_buttons[mode] = btn
-            toolbar_row.addWidget(btn)
+            self._filters_row.addWidget(btn)
 
         self.search = QLineEdit()
         self.search.setPlaceholderText(L.t("library.search_placeholder"))
@@ -158,7 +162,7 @@ class LibraryPage(Page):
         if search_icon:
             self.search.addAction(search_icon, QLineEdit.ActionPosition.LeadingPosition)
         self.search.textChanged.connect(self._schedule_search)
-        toolbar_row.addWidget(self.search)
+        self._filters_row.addWidget(self.search, stretch=1)
 
         self.sort_combo = QComboBox()
         self.sort_combo.addItem(L.t("library.sort.name"))
@@ -183,7 +187,7 @@ class LibraryPage(Page):
             }}
         """)
         self.sort_combo.currentIndexChanged.connect(lambda: self.render(self.current_manifests))
-        toolbar_row.addWidget(self.sort_combo)
+        self._filters_row.addWidget(self.sort_combo)
         layout.addLayout(toolbar_row)
 
         # --- grid -----------------------------------------------------------
@@ -308,12 +312,12 @@ class LibraryPage(Page):
         spacing = self.grid.spacing()
         margins = self.grid.contentsMargins()
         available = max(320, self.scroll.viewport().width() - margins.left() - margins.right())
-        card_width = max(170, (available - spacing * (cols - 1)) // cols)
+        card_width = max(180, min(280, (available - spacing * (cols - 1)) // cols))
         height = COMPACT_CARD_HEIGHT if UI.compact_cards else CARD_HEIGHT
         for i in range(min(8, cols * 2)):
             r, c = divmod(i, cols)
             skeleton = SkeletonCard(compact=UI.compact_cards)
-            skeleton.setFixedSize(card_width, height)
+            skeleton.set_card_width(card_width)
             self.grid.addWidget(skeleton, r, c)
             self._skeletons.append(skeleton)
 
@@ -425,7 +429,7 @@ class LibraryPage(Page):
         spacing = self.grid.spacing()
         margins = self.grid.contentsMargins()
         available = max(320, self.scroll.viewport().width() - margins.left() - margins.right())
-        card_width = max(170, (available - spacing * (cols - 1)) // cols)
+        card_width = max(180, min(280, (available - spacing * (cols - 1)) // cols))
 
         sig = (cols, card_width, len(self._layout_order))
         if sig == self._layout_sig:
@@ -442,6 +446,9 @@ class LibraryPage(Page):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        if hasattr(self, '_toolbar_row'):
+            direction = QBoxLayout.Direction.TopToBottom if self.width() < 920 else QBoxLayout.Direction.LeftToRight
+            self._toolbar_row.setDirection(direction)
         self._relayout_timer.start()
 
     def showEvent(self, event):

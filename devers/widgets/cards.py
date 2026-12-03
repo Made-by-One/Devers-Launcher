@@ -23,6 +23,13 @@ COMPACT_CARD_WIDTH = 180
 COMPACT_CARD_HEIGHT = 290
 COMPACT_COVER_HEIGHT = 178
 
+def card_dimensions(width, compact=False):
+    """Keep the cover aspect ratio stable while the viewport changes."""
+    width = max(180, int(width))
+    cover = round(width * (178 / 180 if compact else 280 / 204))
+    return width, cover, cover + (112 if compact else 114)
+
+
 BADGE_LABELS = {
     "steam": "STEAM",
     "exe": "EXE",
@@ -92,8 +99,7 @@ class GameCard(QFrame):
         self._launch_count = launch_count
         self._card_width = max(180, int(width))
         self._compact = bool(compact)
-        self._cover_height = COMPACT_COVER_HEIGHT if compact else COVER_HEIGHT
-        self._card_height = COMPACT_CARD_HEIGHT if compact else CARD_HEIGHT
+        self._card_width, self._cover_height, self._card_height = card_dimensions(self._card_width, compact)
         self._show_ext = bool(show_ext)
         self._favorite = bool(is_favorite)
         self._hover = False
@@ -172,6 +178,7 @@ class GameCard(QFrame):
         self.play_overlay.setVisible(False)
         self._overlay_anim = QPropertyAnimation(self._overlay_effect, b"opacity", self)
         self._overlay_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._overlay_anim.finished.connect(self._hide_overlay_if_faded)
 
         outer.addWidget(self.cover)
 
@@ -327,8 +334,9 @@ class GameCard(QFrame):
         width = max(180, int(width))
         if width == self._card_width:
             return
-        self._card_width = width
-        self.setFixedWidth(width)
+        self._card_width, self._cover_height, self._card_height = card_dimensions(width, self._compact)
+        self.cover.setFixedHeight(self._cover_height)
+        self.setFixedSize(self._card_width, self._card_height)
         self.name_label.setText(self._elided_name(self._full_name))
         self._center_overlay()
         self._position_running_badge()
@@ -386,14 +394,9 @@ class GameCard(QFrame):
             self._overlay_anim.setDuration(ANIM.duration(120))
             self._overlay_anim.setStartValue(self._overlay_effect.opacity())
             self._overlay_anim.setEndValue(0.0)
-            self._overlay_anim.finished.connect(self._hide_overlay_if_faded)
         self._overlay_anim.start()
 
     def _hide_overlay_if_faded(self):
-        try:
-            self._overlay_anim.finished.disconnect(self._hide_overlay_if_faded)
-        except Exception:
-            pass
         if self._overlay_effect.opacity() < 0.05:
             self.play_overlay.setVisible(False)
 
@@ -473,6 +476,10 @@ class SkeletonCard(QFrame):
         self._timer = QTimer(self)
         self._timer.setInterval(42)
         self._timer.timeout.connect(self._advance)
+
+    def set_card_width(self, width):
+        width, self._cover_height, height = card_dimensions(width, self._compact)
+        self.setFixedSize(width, height)
 
     def _advance(self):
         self._phase = (self._phase + 0.012) % 1.0

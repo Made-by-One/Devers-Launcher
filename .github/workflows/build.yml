@@ -49,7 +49,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_1_7_2)
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_1_7_2
     needs: build
     runs-on: ubuntu-latest
     permissions:
