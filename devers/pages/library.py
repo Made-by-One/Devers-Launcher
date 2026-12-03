@@ -208,7 +208,8 @@ class LibraryPage(Page):
 
         # --- empty state ----------------------------------------------------
         self.empty_host = QWidget()
-        self.empty_host.setStyleSheet("background: transparent;")
+        self.empty_host.setObjectName("LibraryEmpty")
+        self.empty_host.setStyleSheet("QWidget#LibraryEmpty { background: transparent; }")
         el = QVBoxLayout(self.empty_host)
         el.setContentsMargins(0, 0, 0, 0)
         el.setSpacing(14)
@@ -232,8 +233,20 @@ class LibraryPage(Page):
         self.empty_label = QLabel(self._empty_message)
         self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty_label.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 12px; line-height: 20px;")
+        self.empty_label.setWordWrap(True)
         el.addWidget(self.empty_label, alignment=Qt.AlignmentFlag.AlignCenter)
+        self.empty_action = QPushButton(L.t("library.add_game"))
+        self.empty_action.setStyleSheet(primary_button_style())
+        self.empty_action.setVisible(show_tools)
+        self.empty_action.clicked.connect(self.add_requested)
+        el.addWidget(self.empty_action, alignment=Qt.AlignmentFlag.AlignCenter)
+        self.clear_filters = QPushButton(L.t("library.filter.all"))
+        self.clear_filters.setStyleSheet(TOOL_STYLE)
+        self.clear_filters.hide()
+        self.clear_filters.clicked.connect(self._reset_filters)
+        el.addWidget(self.clear_filters, alignment=Qt.AlignmentFlag.AlignCenter)
         el.addStretch(1)
+        self._show_tools = show_tools
 
         self.empty_host.setVisible(False)
         layout.addWidget(self.empty_host, stretch=1)
@@ -252,6 +265,10 @@ class LibraryPage(Page):
             }}
             QPushButton:hover {{ color: {WHITE}; }}
         """
+
+    def _reset_filters(self):
+        self.search.clear()
+        self.set_filter('all')
 
     def set_filter(self, mode):
         self.filter_mode = mode
@@ -333,6 +350,8 @@ class LibraryPage(Page):
         if not manifests:
             self._clear_cards()
             self.empty_label.setText(self._empty_message)
+            self.empty_action.setVisible(self._show_tools)
+            self.clear_filters.hide()
             self.empty_host.setVisible(True)
             self.scroll.setVisible(False)
             self.status.setText("")
@@ -418,6 +437,8 @@ class LibraryPage(Page):
         self.status.setText(L.t("library.found", count=len(items)))
         if not items:
             self.empty_label.setText(L.t("library.no_matches"))
+            self.empty_action.hide()
+            self.clear_filters.show()
             self.empty_host.show()
             self.scroll.hide()
 

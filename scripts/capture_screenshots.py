@@ -16,11 +16,14 @@ from devers.i18n import L
 from devers.paths import DEFAULT_CONFIG
 from devers.utils import build_app_icon
 from devers.window import LauncherWindow
+from devers.theme import apply_application_theme
+from devers.dialogs.settings import SettingsDialog
+from devers.pages.game import GameDetailPage
 
 
 def main():
     app = QApplication([])
-    app.setStyle("Fusion")
+    apply_application_theme(app)
     app.setWindowIcon(build_app_icon())
     L.load_available()
     L.set_language("en")
@@ -86,6 +89,25 @@ def main():
         capture("home", "home.png")
         capture("library", "library.png")
         capture("favorites", "favorites.png")
+        window.resize(1060, 700)
+        capture("library", "library-compact.png")
+        window.resize(1440, 900)
+        settings = SettingsDialog(cfg, window)
+        settings.tabs.setCurrentIndex(1)
+        settings.show()
+        page = GameDetailPage("demo-0", manifests["demo-0"], cfg, stats)
+        page.resize(1100, 820)
+        page.show()
+        for _ in range(10):
+            app.processEvents()
+            QThreadPool.globalInstance().waitForDone(1000)
+            time.sleep(0.03)
+        for widget, filename in ((settings, "settings.png"), (page, "game.png")):
+            if not widget.grab().save(str(out / filename)):
+                raise RuntimeError(f"Unable to capture {filename}")
+        settings.hide()
+        page.hide()
+        page.shutdown()
         window.transfer_panel.begin("Orbital Drift")
         window.transfer_panel.update_bytes(3 * 1024**3, 5 * 1024**3)
         capture("library", "extraction.png")

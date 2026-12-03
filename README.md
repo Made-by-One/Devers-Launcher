@@ -13,19 +13,22 @@
 
 Devers is a minimal, monochrome cross-platform game launcher for local games, Steam titles and portable `.dvp` packages created with [Devers Packer](https://github.com/Made-by-One/Devers-Packer).
 
-> **Version 1.7.2** — redesigned interface and cross-platform builds. Linux and macOS support remains experimental. Version 1.7.2 adds bundled CA certificates for verified HTTPS requests and retains the dark popup fixes.
+> **Version 1.8 — Visual Architecture Update.** Portrait game cards, adaptive library, categorized settings and a quieter dark interface. Linux and macOS support remains experimental. Verified HTTPS and popup fixes from 1.7.2 are retained.
 
-## Interface · 1.7.2
+## Interface · 1.8
 
 | Area | What's new |
 | --- | --- |
 | Home | Larger cinematic hero, distinct statistics tiles, recently played games and quick actions. |
-| Library | Persistent play buttons, compact cards, multi-word search, clear-search control and sorting by launch count. |
+| Library | Portrait covers, responsive grid, persistent play buttons, adaptive filters and concise metadata. |
 | Navigation | Larger monochrome icons, improved contrast and smoother active-marker transitions. |
 | Extraction | Global progress panel with transferred bytes, average speed, percentage and cancellation. |
 | Accessibility | Keyboard navigation for game cards, readable contrast and controls that remain available without hovering. |
 
-The original Devers visual identity is preserved: black-and-white chrome, sharp edges and full-color game artwork.
+The original Devers visual identity is preserved: monochrome chrome, subtle rounded edges and full-color game artwork.
+
+| Settings | Five categories, shorter labels and a persistent action footer. |
+| Game details | Larger hero, stat tiles and collapsible technical information. |
 
 ### Screenshots
 
@@ -36,6 +39,10 @@ Actual PyQt interface captures with a demonstration library.
 | ![Home dashboard](docs/screenshots/home.png) | ![Game library](docs/screenshots/library.png) |
 | **Favorites** | **Extraction panel** |
 | ![Favorites](docs/screenshots/favorites.png) | ![Extraction panel](docs/screenshots/extraction.png) |
+| **Settings** | **Game details** |
+| ![Settings](docs/screenshots/settings.png) | ![Game details](docs/screenshots/game.png) |
+
+[Compact window preview](docs/screenshots/library-compact.png)
 
 [Download screenshots from GitHub Actions](https://github.com/Made-by-One/Devers-Launcher/actions/workflows/screenshots.yml).
 

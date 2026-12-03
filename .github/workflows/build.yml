@@ -2,8 +2,8 @@ name: Development builds
 on:
   workflow_dispatch:
     inputs:
-      publish_1_7_2:
-        description: Publish v1.7.2 release after all platform builds pass
+      publish_1_8:
+        description: Publish v1.8 release after all platform builds pass
         type: boolean
         default: false
   push:
@@ -36,21 +36,56 @@ jobs:
       - if: runner.os != 'Windows'
         run: python -m PyInstaller --noconfirm --clean --collect-data certifi --windowed --onedir --name "Devers Launcher" --add-data "data/icon:data/icon" --add-data "data/localization:data/localization" "Devers Launcher.py"
       - if: runner.os == 'Linux'
-        run: tar -czf Devers-Launcher-1.7.2-linux.tar.gz -C dist "Devers Launcher"
+        run: tar -czf Devers-Launcher-1.8-linux.tar.gz -C dist "Devers Launcher"
       - if: runner.os == 'macOS'
-        run: ditto -c -k --sequesterRsrc --keepParent "dist/Devers Launcher.app" Devers-Launcher-1.7.2-macos.zip
+        run: ditto -c -k --sequesterRsrc --keepParent "dist/Devers Launcher.app" Devers-Launcher-1.8-macos.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Devers-Launcher-1.7.2-${{ matrix.platform }}
+          name: Devers-Launcher-1.8-${{ matrix.platform }}
           path: |
             dist/*.exe
-            Devers-Launcher-1.7.2-*.tar.gz
-            Devers-Launcher-1.7.2-*.zip
+            Devers-Launcher-1.8-*.tar.gz
+            Devers-Launcher-1.8-*.zip
           if-no-files-found: error
 
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libdbus-1-3 libnss3 libasound2t64
+      - run: python -m pip install -r requirements.txt
+      - run: python -m compileall -q devers tests scripts
+      - run: python -m unittest discover -s tests -v
+  screenshots:
+    runs-on: ubuntu-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libdbus-1-3 libnss3 libasound2t64
+      - run: python -m pip install -r requirements.txt
+      - run: python scripts/capture_screenshots.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Devers-Launcher-1.8-interface-preview
+          path: docs/screenshots/*.png
+          if-no-files-found: error
   release:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_1_7_2
-    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_1_8)
+    needs: [build, verify, screenshots]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -58,23 +93,24 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
+          pattern: Devers-Launcher-1.8-*
           merge-multiple: true
-      - name: Publish version 1.7.2
+      - name: Publish version 1.8
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           exe="$(find release-assets -type f -name '*.exe' -print -quit)"
-          linux="$(find release-assets -type f -name 'Devers-Launcher-1.7.2-linux.tar.gz' -print -quit)"
-          mac="$(find release-assets -type f -name 'Devers-Launcher-1.7.2-macos.zip' -print -quit)"
+          linux="$(find release-assets -type f -name 'Devers-Launcher-1.8-linux.tar.gz' -print -quit)"
+          mac="$(find release-assets -type f -name 'Devers-Launcher-1.8-macos.zip' -print -quit)"
           test -n "$exe" && test -n "$linux" && test -n "$mac"
           mkdir -p publish
-          cp "$exe" publish/Devers-Launcher-1.7.2-windows.exe
+          cp "$exe" publish/Devers-Launcher-1.8-windows.exe
           cp "$linux" "$mac" publish/
           (cd publish && sha256sum * > SHA256SUMS.txt)
-          if gh release view v1.7.2 >/dev/null 2>&1; then
-            echo "v1.7.2 already exists; leaving existing release unchanged."
+          if gh release view v1.8 >/dev/null 2>&1; then
+            echo "v1.8 already exists; leaving existing release unchanged."
             exit 0
           fi
-          gh release create v1.7.2 publish/* --target "${GITHUB_SHA}" --title "Devers Launcher v1.7.2" --notes "Hotfix: bundled CA certificates and verified HTTPS for update checks, downloads, Steam information and covers; retains 1.7.1 popup fixes. Windows is the established platform. macOS build is unsigned and not notarized. SHA256 checksums included."
+          gh release create v1.8 publish/* --target "${GITHUB_SHA}" --title "Devers Launcher v1.8" --notes "Visual Architecture Update: new portrait game cards, adaptive library toolbar, categorized settings, larger game banners, collapsible technical details, improved empty states and dark palette. Includes verified HTTPS and popup fixes from 1.7.2. Automated tests and interface captures must pass before publishing. Windows is the established platform. macOS build is unsigned and not notarized. SHA256 checksums included."
