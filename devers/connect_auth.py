@@ -4,6 +4,10 @@ No listener is started by this module. Integrate only with pinned TLS,
 desktop approval and a Qt main-thread command dispatcher.
 """
 import hashlib
+import json
+import os
+import tempfile
+from pathlib import Path
 import secrets
 import threading
 import time
@@ -12,12 +16,35 @@ import time
 class PairingStore:
     """Ephemeral, single-use pairing and revocable device credentials."""
 
-    def __init__(self, clock=time.monotonic):
+    def __init__(self, clock=time.monotonic, storage=None):
         self._clock = clock
         self._lock = threading.Lock()
         self._offer = None
         self._pending = {}
         self._devices = {}
+        self._storage = Path(storage) if storage is not None else None
+        if self._storage is not None and self._storage.exists():
+            raw = json.loads(self._storage.read_text(encoding='utf-8'))
+            for key, value in raw.items():
+                digest = bytes.fromhex(value['digest'])
+                if len(digest) != 32 or not isinstance(value['name'], str):
+                    raise ValueError('Invalid Connect device storage')
+                self._devices[key] = (value['name'], digest)
+
+    def _save(self, devices):
+        if self._storage is not None:
+            self._storage.parent.mkdir(parents=True, exist_ok=True)
+            fd, name = tempfile.mkstemp(dir=self._storage.parent)
+            try:
+                with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+                    json.dump({k: {'name': v[0], 'digest': v[1].hex()} for k, v in devices.items()}, stream)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(name, self._storage)
+            finally:
+                if os.path.exists(name):
+                    os.unlink(name)
+        self._devices = devices
 
     @staticmethod
     def _digest(value):
@@ -74,7 +101,7 @@ class PairingStore:
                     del self._pending[request_id]
                     token = secrets.token_urlsafe(32)
                     device_id = secrets.token_urlsafe(16)
-                    self._devices[device_id] = (name, self._digest(token))
+                    self._save({**self._devices, device_id: (name, self._digest(token))})
                     return device_id, token
             return None
 
@@ -94,10 +121,13 @@ class PairingStore:
 
     def revoke_all(self):
         with self._lock:
-            self._devices.clear()
+            self._save({})
             self._pending.clear()
             self._offer = None
 
     def revoke(self, device_id):
         with self._lock:
-            return self._devices.pop(device_id, None) is not None
+            if device_id not in self._devices:
+                return False
+            self._save({k: v for k, v in self._devices.items() if k != device_id})
+            return True
