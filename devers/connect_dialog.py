@@ -62,9 +62,20 @@ class ConnectDialog(QDialog):
         self.refresh = QTimer(self)
         self.refresh.timeout.connect(self.refresh_devices)
         self.refresh.start(1500)
-        revoke = QPushButton("Disconnect all devices / stop server")
-        revoke.clicked.connect(self.stop)
+        revoke = QPushButton("Forget all paired devices")
+        revoke.clicked.connect(self.forget_all)
         layout.addWidget(revoke)
+
+    def forget_all(self):
+        if QMessageBox.question(self, "Devers Connect", "Revoke access for all paired devices?") != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            store = self.pairing or PairingStore(storage=SAVE_DIR / "connect" / "devices.json")
+            store.revoke_all()
+            self.expire_offer()
+            self.refresh_devices()
+        except Exception as exc:
+            QMessageBox.warning(self, "Devers Connect", str(exc))
 
     def refresh_devices(self):
         if not self.isVisible():
@@ -122,7 +133,7 @@ class ConnectDialog(QDialog):
             with open(self.cert.text(), encoding="ascii") as source:
                 pem = source.read()
             fingerprint = hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()
-            self.pairing = PairingStore()
+            self.pairing = PairingStore(storage=SAVE_DIR / "connect" / "devices.json")
             self.backend = QtConnectBackend(self.parent(), self.pairing)
             api = ConnectAPI(self.instance_id, self.backend, self.pairing)
             self.server = ConnectServer(api, self.host.text().strip(), 0, self.cert.text(), self.key.text())
@@ -155,7 +166,7 @@ class ConnectDialog(QDialog):
     def stop(self):
         self.expiry.stop()
         if self.pairing:
-            self.pairing.revoke_all()
+            self.pairing.invalidate_offer()
         if self.server:
             self.server.close()
             self.server = None
