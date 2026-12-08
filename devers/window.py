@@ -1131,6 +1131,7 @@ class LauncherWindow(QMainWindow):
         self.fav_page.set_card_progress(key, True, 0)
         self.library_page.status.setText(L.t("launch.extracting", name=name))
 
+        self._connect_operation_id = __import__("uuid").uuid4().hex
         self._connect_transfer_bytes = (0, 0)
         self._extract_pending = True
         self.transfer_panel.begin(name)
