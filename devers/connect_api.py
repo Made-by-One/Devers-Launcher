@@ -46,6 +46,10 @@ class ConnectAPI:
             return 200, {"games": self.backend.games()}
         if method == "GET" and path == "/api/v1/operations":
             return 200, {"operations": self.backend.operations()}
+        cover_match = re.fullmatch(r"/api/v1/games/([A-Za-z0-9_-]{1,128})/cover", path)
+        if method == "GET" and cover_match:
+            cover = getattr(self.backend, "cover", lambda _: None)(cover_match.group(1))
+            return (200, cover) if cover is not None else self.error(404, "not_found")
         match = re.fullmatch(r"/api/v1/games/([A-Za-z0-9_-]{1,128})(/launch)?", path)
         if match:
             game_id, action = match.groups()
