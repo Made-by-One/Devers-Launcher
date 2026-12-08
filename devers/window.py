@@ -1215,6 +1215,11 @@ class LauncherWindow(QMainWindow):
         self._on_extracted(path, ok, err, self._extract_meta)
 
     def _on_extracted(self, path, ok, err, meta):
+        events = getattr(self, "_connect_events", [])
+        events.append({"id": getattr(self, "_connect_operation_id", __import__("uuid").uuid4().hex),
+                       "title": str(meta.get("name", "Game")),
+                       "state": "completed" if ok else "cancelled" if err == "cancelled" else "failed"})
+        self._connect_events = events[-100:]
         if self.extract_worker:
             self.extract_worker.wait()
             self.extract_worker.deleteLater()
