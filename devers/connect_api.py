@@ -37,6 +37,11 @@ class ConnectAPI:
         device = self.pairing.authenticate(token)
         if device is None:
             return self.error(401, "unauthorized")
+        if method == "POST" and path == "/api/v1/devices/self/revoke":
+            if body:
+                return self.error(400, "invalid_body")
+            self.pairing.revoke(device)
+            return 200, {"revoked": True}
         if method == "GET" and path == "/api/v1/games":
             return 200, {"games": self.backend.games()}
         if method == "GET" and path == "/api/v1/operations":
