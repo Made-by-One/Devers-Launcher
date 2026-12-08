@@ -1131,10 +1131,12 @@ class LauncherWindow(QMainWindow):
         self.fav_page.set_card_progress(key, True, 0)
         self.library_page.status.setText(L.t("launch.extracting", name=name))
 
+        self._connect_transfer_bytes = (0, 0)
         self._extract_pending = True
         self.transfer_panel.begin(name)
         self.extract_worker = ExtractWorker(dvp_path, self.temp_dir)
         self.extract_worker.transferred.connect(self.transfer_panel.update_bytes)
+        self.extract_worker.transferred.connect(self._connect_record_transfer)
         self.extract_worker.progress.connect(self._on_extract_progress)
         self.extract_worker.status.connect(self.library_page.status.setText)
         self._extract_meta = dict(meta)
@@ -1199,6 +1201,9 @@ class LauncherWindow(QMainWindow):
         except Exception as e:
             log.exception("Ошибка запуска ярлыка")
             QMessageBox.critical(self, L.t("launch.start_error"), str(e))
+
+    def _connect_record_transfer(self, done, total):
+        self._connect_transfer_bytes = (int(done), int(total))
 
     def _on_extract_progress(self, value):
         if self.active_game_key:
