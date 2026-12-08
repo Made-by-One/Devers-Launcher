@@ -1,0 +1,115 @@
+"""Qt bridge for Connect. Instantiate on the GUI thread only."""
+import hashlib
+import threading
+import uuid
+from collections import OrderedDict
+from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, Qt
+from PyQt6.QtWidgets import QMessageBox
+
+
+class QtConnectBackend(QObject):
+    capabilities = ("games", "launch")
+    _dispatch = pyqtSignal(object)
+    _approval = pyqtSignal(str, str)
+
+    def __init__(self, window, pairing):
+        super().__init__(window)
+        self.window = window
+        self.pairing = pairing
+        self._seen = OrderedDict()
+        self._dispatch.connect(self._execute, Qt.ConnectionType.QueuedConnection)
+        self._approval.connect(self._approve, Qt.ConnectionType.QueuedConnection)
+
+    def request_approval(self, request_id, name):
+        self._approval.emit(request_id, name)
+
+    @pyqtSlot(str, str)
+    def _approve(self, request_id, name):
+        if getattr(self.window, "_shutting_down", False):
+            return
+        box = QMessageBox(self.window)
+        box.setWindowTitle("Devers Connect")
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText("Allow this device to control your library?\n" + name)
+        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        if box.exec() == QMessageBox.StandardButton.Yes:
+            self.pairing.approve(request_id)
+
+    def _call(self, fn):
+        done = threading.Event()
+        lock = threading.Lock()
+        job = {"fn": fn, "done": done, "lock": lock, "state": "queued"}
+        self._dispatch.emit(job)
+        if not done.wait(8):
+            with lock:
+                if job["state"] == "queued":
+                    job["state"] = "cancelled"
+            raise TimeoutError("GUI response timed out")
+        if "error" in job:
+            raise job["error"]
+        return job["result"]
+
+    @pyqtSlot(object)
+    def _execute(self, job):
+        with job["lock"]:
+            if job["state"] != "queued":
+                return
+            job["state"] = "running"
+        try:
+            if getattr(self.window, "_shutting_down", False):
+                raise RuntimeError("Launcher closing")
+            job["result"] = job["fn"]()
+        except Exception as exc:
+            job["error"] = exc
+        finally:
+            job["done"].set()
+
+    @staticmethod
+    def _id(key):
+        return hashlib.sha256(str(key).encode("utf-8")).hexdigest()
+
+    def _games(self):
+        w = self.window
+        favorites = set(w.config.get("favorites", []))
+        times = w.stats.get("play_times", {})
+        return [{"id": self._id(key), "title": str(meta.get("name", "Game")),
+                 "favorite": key in favorites, "playtime_seconds": int(times.get(key, 0)),
+                 "state": "extracting" if key == w.active_game_key and w._extract_pending
+                 else "running" if key == w.active_game_key and w.game_start_time else "idle",
+                 "cover_available": False}
+                for key, meta in w.manifests.items() if not meta.get("error")]
+
+    def games(self):
+        return self._call(self._games)
+
+    def game(self, game_id):
+        return self._call(lambda: next((g for g in self._games() if g["id"] == game_id), None))
+
+    def operations(self):
+        return []
+
+    def command(self, device, action, target, key):
+        return self._call(lambda: self._command(device, action, target, key))
+
+    def _command(self, device, action, target, key):
+        from .connect_api import ConnectAPI
+        w = self.window
+        identity = (device, key)
+        if identity in self._seen:
+            old_action, old_target, result = self._seen[identity]
+            return result if (action, target) == (old_action, old_target) else ConnectAPI.error(409, "key_conflict")
+        if action != "launch":
+            return ConnectAPI.error(409, "unsupported_operation")
+        game_key = next((k for k, m in w.manifests.items() if self._id(k) == target and not m.get("error")), None)
+        if game_key is None:
+            return ConnectAPI.error(404, "not_found")
+        if w._extract_pending or w.active_game_key:
+            return ConnectAPI.error(409, "launcher_busy")
+        result = (202, {"operation_id": uuid.uuid4().hex})
+        self._seen[identity] = (action, target, result)
+        if len(self._seen) > 1024:
+            self._seen.popitem(last=False)
+        # Existing launch path owns validation and process lifecycle.
+        w.play_by_key(game_key)
+        return result
