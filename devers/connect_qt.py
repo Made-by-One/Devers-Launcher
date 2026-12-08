@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import QMessageBox
 
 
 class QtConnectBackend(QObject):
-    capabilities = ("games", "launch")
+    capabilities = ("games", "launch", "operations")
     _dispatch = pyqtSignal(object)
     _approval = pyqtSignal(str, str)
 
@@ -87,7 +87,15 @@ class QtConnectBackend(QObject):
         return self._call(lambda: next((g for g in self._games() if g["id"] == game_id), None))
 
     def operations(self):
-        return []
+        return self._call(self._operations)
+
+    def _operations(self):
+        w = self.window
+        if not w._extract_pending or not w.active_game_key:
+            return []
+        return [{"id": self._id(w.active_game_key), "game_id": self._id(w.active_game_key),
+                 "state": "extracting", "bytes_done": None, "bytes_total": None,
+                 "error_code": None}]
 
     def command(self, device, action, target, key):
         return self._call(lambda: self._command(device, action, target, key))
