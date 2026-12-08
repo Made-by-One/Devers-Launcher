@@ -127,8 +127,9 @@ class QtConnectBackend(QObject):
         w = self.window
         if not w._extract_pending or not w.active_game_key:
             return []
+        done, total = getattr(w, "_connect_transfer_bytes", (0, 0))
         return [{"id": self._id(w.active_game_key), "game_id": self._id(w.active_game_key),
-                 "state": "extracting", "bytes_done": None, "bytes_total": None,
+                 "state": "extracting", "bytes_done": done, "bytes_total": total,
                  "error_code": None}]
 
     def command(self, device, action, target, key):
