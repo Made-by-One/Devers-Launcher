@@ -4,6 +4,7 @@ import socket
 import json
 import io
 from PyQt6.QtGui import QPixmap
+from PyQt6.QtCore import QTimer
 from .connect_identity import ensure_identity
 from .paths import SAVE_DIR
 import ssl
@@ -49,6 +50,9 @@ class ConnectDialog(QDialog):
         self.offer = QPushButton("New pairing secret")
         self.offer.setEnabled(False)
         self.offer.clicked.connect(self.new_offer)
+        self.expiry = QTimer(self)
+        self.expiry.setSingleShot(True)
+        self.expiry.timeout.connect(self.expire_offer)
         layout.addWidget(self.offer)
         revoke = QPushButton("Disconnect all devices / stop server")
         revoke.clicked.connect(self.stop)
@@ -67,6 +71,17 @@ class ConnectDialog(QDialog):
         path, _ = QFileDialog.getOpenFileName(self, "Select PEM file")
         if path:
             field.setText(path)
+
+    def begin_pairing(self):
+        """Opening pairing is the explicit opt-in to a local listener."""
+        if self.server is None:
+            self.toggle_server()
+        else:
+            self.new_offer()
+
+    def expire_offer(self):
+        self.secret.clear()
+        self.qr.clear()
 
     def toggle_server(self):
         if self.server:
@@ -107,9 +122,11 @@ class ConnectDialog(QDialog):
             pixmap = QPixmap()
             pixmap.loadFromData(buffer.getvalue())
             self.qr.setPixmap(pixmap)
+            self.expiry.start(120000)
 
 
     def stop(self):
+        self.expiry.stop()
         if self.server:
             self.server.close()
             self.server = None
