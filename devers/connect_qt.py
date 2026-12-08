@@ -1,9 +1,11 @@
 """Qt bridge for Connect. Instantiate on the GUI thread only."""
 import hashlib
+import base64
 import threading
 import uuid
 from collections import OrderedDict
-from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, Qt
+from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot, Qt, QBuffer, QIODevice
+from PyQt6.QtGui import QImageReader
 from PyQt6.QtWidgets import QMessageBox
 
 
@@ -77,7 +79,7 @@ class QtConnectBackend(QObject):
                  "favorite": key in favorites, "playtime_seconds": int(times.get(key, 0)),
                  "state": "extracting" if key == w.active_game_key and w._extract_pending
                  else "running" if key == w.active_game_key and w.game_start_time else "idle",
-                 "cover_available": False}
+                 "cover_available": bool(meta.get("cover_path") or meta.get("cover_url"))}
                 for key, meta in w.manifests.items() if not meta.get("error")]
 
     def games(self):
@@ -85,6 +87,38 @@ class QtConnectBackend(QObject):
 
     def game(self, game_id):
         return self._call(lambda: next((g for g in self._games() if g["id"] == game_id), None))
+
+    def cover(self, game_id):
+        from .covers import _cover_cache_file
+        def locate():
+            for key, meta in self.window.manifests.items():
+                if self._id(key) == game_id and not meta.get("error"):
+                    return meta.get("cover_path"), meta.get("cover_url")
+            return None
+        source = self._call(locate)
+        if not source:
+            return None
+        from pathlib import Path
+        local, url = source
+        for path in ([Path(local)] if local else []) + ([_cover_cache_file(url)] if url else []):
+            if not path.is_file():
+                continue
+            reader = QImageReader(str(path))
+            size = reader.size()
+            if not size.isValid() or size.width() * size.height() > 40000000:
+                continue
+            size.scale(480, 480, Qt.AspectRatioMode.KeepAspectRatio)
+            reader.setScaledSize(size)
+            image = reader.read()
+            if image.isNull():
+                continue
+            buffer = QBuffer()
+            buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+            if image.save(buffer, "JPEG", 80):
+                data = bytes(buffer.data())
+                if len(data) <= 262144:
+                    return {"mime": "image/jpeg", "data": base64.b64encode(data).decode("ascii")}
+        return None
 
     def operations(self):
         return self._call(self._operations)
