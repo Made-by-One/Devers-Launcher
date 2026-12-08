@@ -4,12 +4,12 @@ import socket
 import json
 import io
 from PyQt6.QtGui import QPixmap
-from PyQt6.QtCore import QTimer
+from PyQt6.QtCore import QTimer, Qt
 from .connect_identity import ensure_identity
 from .paths import SAVE_DIR
 import ssl
 import uuid
-from PyQt6.QtWidgets import QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton, QFileDialog, QMessageBox
+from PyQt6.QtWidgets import QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton, QFileDialog, QMessageBox, QListWidget, QListWidgetItem
 from .connect_auth import PairingStore
 from .connect_api import ConnectAPI
 from .connect_qt import QtConnectBackend
@@ -54,9 +54,36 @@ class ConnectDialog(QDialog):
         self.expiry.setSingleShot(True)
         self.expiry.timeout.connect(self.expire_offer)
         layout.addWidget(self.offer)
+        self.devices = QListWidget()
+        layout.addWidget(self.devices)
+        remove = QPushButton("Revoke selected device")
+        remove.clicked.connect(self.revoke_selected)
+        layout.addWidget(remove)
+        self.refresh = QTimer(self)
+        self.refresh.timeout.connect(self.refresh_devices)
+        self.refresh.start(1500)
         revoke = QPushButton("Disconnect all devices / stop server")
         revoke.clicked.connect(self.stop)
         layout.addWidget(revoke)
+
+    def refresh_devices(self):
+        if not self.isVisible():
+            return
+        selected = self.devices.currentItem()
+        selected_id = selected.data(Qt.ItemDataRole.UserRole) if selected else None
+        self.devices.clear()
+        for device in self.pairing.devices() if self.pairing else []:
+            item = QListWidgetItem(device["name"])
+            item.setData(Qt.ItemDataRole.UserRole, device["id"])
+            self.devices.addItem(item)
+            if device["id"] == selected_id:
+                self.devices.setCurrentItem(item)
+
+    def revoke_selected(self):
+        item = self.devices.currentItem()
+        if self.pairing and item:
+            self.pairing.revoke(item.data(Qt.ItemDataRole.UserRole))
+            self.refresh_devices()
 
     @staticmethod
     def local_address():
@@ -127,6 +154,8 @@ class ConnectDialog(QDialog):
 
     def stop(self):
         self.expiry.stop()
+        if self.pairing:
+            self.pairing.revoke_all()
         if self.server:
             self.server.close()
             self.server = None
