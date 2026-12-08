@@ -120,6 +120,9 @@ class QtConnectBackend(QObject):
                     return {"mime": "image/jpeg", "data": base64.b64encode(data).decode("ascii")}
         return None
 
+    def events(self):
+        return self._call(lambda: list(getattr(self.window, "_connect_events", [])))
+
     def operations(self):
         return self._call(self._operations)
 
