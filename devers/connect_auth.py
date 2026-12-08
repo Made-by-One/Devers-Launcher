@@ -88,6 +88,16 @@ class PairingStore:
                     return device_id
             return None
 
+    def devices(self):
+        with self._lock:
+            return [{"id": key, "name": value[0]} for key, value in self._devices.items()]
+
+    def revoke_all(self):
+        with self._lock:
+            self._devices.clear()
+            self._pending.clear()
+            self._offer = None
+
     def revoke(self, device_id):
         with self._lock:
             return self._devices.pop(device_id, None) is not None
