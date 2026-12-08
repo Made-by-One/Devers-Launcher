@@ -1,5 +1,9 @@
 """Opt-in development controls; user supplies a TLS certificate and key."""
 import hashlib
+import socket
+import json
+from .connect_identity import ensure_identity
+from .paths import SAVE_DIR
 import ssl
 import uuid
 from PyQt6.QtWidgets import QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton, QFileDialog, QMessageBox
@@ -18,8 +22,8 @@ class ConnectDialog(QDialog):
         self.pairing = None
         self.instance_id = uuid.uuid4().hex
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel("Select a LAN IPv4 address and an existing PEM certificate/key."))
-        self.host = QLineEdit("127.0.0.1")
+        layout.addWidget(QLabel("Select your LAN IPv4 address. A local certificate is generated automatically."))
+        self.host = QLineEdit(self.local_address())
         layout.addWidget(self.host)
         self.cert = QLineEdit()
         self.key = QLineEdit()
@@ -46,6 +50,15 @@ class ConnectDialog(QDialog):
         revoke.clicked.connect(self.stop)
         layout.addWidget(revoke)
 
+    @staticmethod
+    def local_address():
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+                sock.connect(("192.0.2.1", 9))
+                return sock.getsockname()[0]
+        except OSError:
+            return "127.0.0.1"
+
     def browse(self, field):
         path, _ = QFileDialog.getOpenFileName(self, "Select PEM file")
         if path:
@@ -56,6 +69,10 @@ class ConnectDialog(QDialog):
             self.stop()
             return
         try:
+            if not self.cert.text() and not self.key.text():
+                cert, key = ensure_identity(SAVE_DIR / "connect")
+                self.cert.setText(str(cert))
+                self.key.setText(str(key))
             with open(self.cert.text(), encoding="ascii") as source:
                 pem = source.read()
             fingerprint = hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()
