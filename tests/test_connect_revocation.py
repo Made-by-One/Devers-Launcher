@@ -30,3 +30,16 @@ class RevocationTests(unittest.TestCase):
         self.assertIsNone(self.store.authenticate(token))
         self.assertIsNone(self.store.exchange(polling))
         self.assertEqual(self.store.devices(), [])
+
+    def test_persistent_credentials(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'devices.json'
+            self.store = PairingStore(storage=path)
+            device, token = self.pair('Phone')
+            self.assertNotIn(token, path.read_text())
+            restored = PairingStore(storage=path)
+            self.assertEqual(restored.authenticate(token), device)
+            self.assertTrue(restored.revoke(device))
+            self.assertIsNone(PairingStore(storage=path).authenticate(token))
