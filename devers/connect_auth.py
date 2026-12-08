@@ -29,6 +29,10 @@ class PairingStore:
             self._offer = (self._digest(secret), self._clock() + 120)
             return secret
 
+    def invalidate_offer(self):
+        with self._lock:
+            self._offer = None
+
     def request(self, secret, name):
         if not isinstance(secret, str) or not isinstance(name, str):
             return None
