@@ -2,6 +2,8 @@
 import hashlib
 import socket
 import json
+import io
+from PyQt6.QtGui import QPixmap
 from .connect_identity import ensure_identity
 from .paths import SAVE_DIR
 import ssl
@@ -39,6 +41,8 @@ class ConnectDialog(QDialog):
         self.secret = QLineEdit()
         self.secret.setReadOnly(True)
         layout.addWidget(self.secret)
+        self.qr = QLabel()
+        layout.addWidget(self.qr)
         self.toggle = QPushButton("Start HTTPS server")
         self.toggle.clicked.connect(self.toggle_server)
         layout.addWidget(self.toggle)
@@ -92,7 +96,18 @@ class ConnectDialog(QDialog):
 
     def new_offer(self):
         if self.pairing:
-            self.secret.setText(self.pairing.offer())
+            import qrcode
+            secret = self.pairing.offer()
+            self.secret.setText(secret)
+            origin, fingerprint = self.info.text().split(" | ", 1)
+            payload = json.dumps({"version": 1, "origin": origin, "fingerprint": fingerprint, "secret": secret})
+            image = qrcode.make(payload)
+            buffer = io.BytesIO()
+            image.save(buffer, format="PNG")
+            pixmap = QPixmap()
+            pixmap.loadFromData(buffer.getvalue())
+            self.qr.setPixmap(pixmap)
+
 
     def stop(self):
         if self.server:
@@ -104,6 +119,7 @@ class ConnectDialog(QDialog):
         self.pairing = None
         self.info.clear()
         self.secret.clear()
+        self.qr.clear()
         self.offer.setEnabled(False)
         self.toggle.setText("Start HTTPS server")
 
