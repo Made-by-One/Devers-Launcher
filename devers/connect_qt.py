@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QMessageBox
 
 
 class QtConnectBackend(QObject):
-    capabilities = ("games", "launch", "operations")
+    capabilities = ("games", "launch", "operations", "cancel")
     _dispatch = pyqtSignal(object)
     _approval = pyqtSignal(str, str)
 
@@ -128,7 +128,7 @@ class QtConnectBackend(QObject):
         if not w._extract_pending or not w.active_game_key:
             return []
         done, total = getattr(w, "_connect_transfer_bytes", (0, 0))
-        return [{"id": self._id(w.active_game_key), "game_id": self._id(w.active_game_key),
+        return [{"id": w._connect_operation_id, "game_id": self._id(w.active_game_key),
                  "state": "extracting", "bytes_done": done, "bytes_total": total,
                  "error_code": None}]
 
@@ -142,6 +142,17 @@ class QtConnectBackend(QObject):
         if identity in self._seen:
             old_action, old_target, result = self._seen[identity]
             return result if (action, target) == (old_action, old_target) else ConnectAPI.error(409, "key_conflict")
+        if action == "cancel":
+            if not w._extract_pending or not w.active_game_key or target != getattr(w, "_connect_operation_id", None):
+                return ConnectAPI.error(404, "not_found")
+            if not w.extract_worker or not w.extract_worker.isRunning():
+                return ConnectAPI.error(409, "unsupported_operation")
+            w._cancel_extraction()
+            result = (202, {"operation_id": target})
+            self._seen[identity] = (action, target, result)
+            if len(self._seen) > 1024:
+                self._seen.popitem(last=False)
+            return result
         if action != "launch":
             return ConnectAPI.error(409, "unsupported_operation")
         game_key = next((k for k, m in w.manifests.items() if self._id(k) == target and not m.get("error")), None)
