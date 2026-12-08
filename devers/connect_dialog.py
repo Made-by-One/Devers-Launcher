@@ -141,5 +141,9 @@ class ConnectDialog(QDialog):
         self.toggle.setText("Start HTTPS server")
 
     def closeEvent(self, event):
-        self.stop()
+        # Closing pairing controls must not disconnect an already paired phone.
+        self.expiry.stop()
+        self.expire_offer()
+        if self.pairing:
+            self.pairing.invalidate_offer()
         super().closeEvent(event)
