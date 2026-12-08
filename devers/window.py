@@ -353,6 +353,8 @@ class LauncherWindow(QMainWindow):
         games = L.t("command.category.games")
         actions_cat = L.t("command.category.actions")
         items = [
+            {"title": "Devers Connect (development)", "subtitle": "Local remote control",
+             "category": actions_cat, "callback": self.open_connect},
             {"title": L.t("sidebar.home"), "subtitle": L.t("home.continue"),
              "category": navigate, "callback": lambda: self.sidebar.switch("home")},
             {"title": L.t("sidebar.library"), "subtitle": L.t("library.title"),
@@ -419,6 +421,9 @@ class LauncherWindow(QMainWindow):
     def _end_session_on_quit(self):
         """Records play time without touching files while a game may run."""
         self._shutting_down = True
+        dialog = getattr(self, '_connect_dialog', None)
+        if dialog is not None:
+            dialog.stop()
         if self.scanner is not None:
             self.scanner.wait()
         if self.extract_worker and self.extract_worker.isRunning():
@@ -1967,6 +1972,14 @@ class LauncherWindow(QMainWindow):
     # ------------------------------------------------------------------
     #  DIALOGS
     # ------------------------------------------------------------------
+    def open_connect(self):
+        from .connect_dialog import ConnectDialog
+        dialog = getattr(self, '_connect_dialog', None)
+        if dialog is None:
+            dialog = self._connect_dialog = ConnectDialog(self)
+        dialog.show()
+        dialog.raise_()
+
     def open_settings(self):
         d = SettingsDialog(self.config, self)
         d.settings_applied.connect(self._on_settings)
