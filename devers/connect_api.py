@@ -44,6 +44,8 @@ class ConnectAPI:
             return 200, {"revoked": True}
         if method == "GET" and path == "/api/v1/games":
             return 200, {"games": self.backend.games()}
+        if method == "GET" and path == "/api/v1/events":
+            return 200, {"events": getattr(self.backend, "events", lambda: [])()}
         if method == "GET" and path == "/api/v1/operations":
             return 200, {"operations": self.backend.operations()}
         cover_match = re.fullmatch(r"/api/v1/games/([A-Za-z0-9_-]{1,128})/cover", path)
