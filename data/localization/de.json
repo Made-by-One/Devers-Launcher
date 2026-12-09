@@ -426,5 +426,7 @@
     "connect.open_setup": "Verbindung einrichten",
     "connect.page_not_started": "Der lokale HTTPS-Server ist gestoppt. Starte ihn, um ein Telefon zu koppeln.",
     "connect.refresh_devices": "Aktualisieren",
-    "connect.page_hint": "Nur bestätigte Geräte können auf deine Spielebibliothek zugreifen. Der Widerruf greift bei der nächsten Anfrage."
+    "connect.page_hint": "Nur bestätigte Geräte können auf deine Spielebibliothek zugreifen. Der Widerruf greift bei der nächsten Anfrage.",
+    "connect.auto_start": "Connect-Server beim Start von Devers Launcher automatisch starten",
+    "connect.auto_start_hint": "Die Telefonkopplung bleibt gespeichert. Der lokale HTTPS-Server startet beim Launcher-Start auf einem festen Netzwerkport."
 }
