@@ -6,7 +6,7 @@ import shutil
 import sys
 from pathlib import Path
 
-VERSION = "1.8"
+VERSION = "1.9"
 
 
 def _is_writable(path: Path) -> bool:
