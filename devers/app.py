@@ -3,7 +3,7 @@
 import logging
 import sys
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer, QSettings
 from PyQt6.QtWidgets import QApplication
 
 from .i18n import L, ensure_default_localization
@@ -62,5 +62,22 @@ def main(argv=None) -> int:
 
     window = LauncherWindow()
     window.show()
+
+    def restore_connect_server():
+        try:
+            preferences = QSettings("Made by One Studio", "Devers Launcher")
+            if not preferences.value("connect/auto_start", True, type=bool):
+                return
+            from .connect_dialog import ConnectDialog
+            dialog = ConnectDialog(window)
+            window._connect_dialog = dialog
+            dialog.hide()
+            dialog.toggle_server()
+            dialog.hide()
+            log.info("Devers Connect automatic server startup requested")
+        except Exception:
+            log.exception("Не удалось автоматически запустить Devers Connect")
+
+    QTimer.singleShot(1200, restore_connect_server)
     log.info(f"Devers Launcher v{VERSION} запущен")
     return app.exec()
