@@ -419,5 +419,12 @@
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "¿Revocar el acceso de todos los dispositivos vinculados?",
     "connect.error_title": "Error de conexión",
-    "connect.no_devices": "Todavía no hay dispositivos vinculados. Escanea el código QR con Devers Connect en tu teléfono."
+    "connect.no_devices": "Todavía no hay dispositivos vinculados. Escanea el código QR con Devers Connect en tu teléfono.",
+    "sidebar.connect": "Devers Connect",
+    "connect.page_title": "Devers Connect",
+    "connect.page_subtitle": "Gestiona la conexión del teléfono, el servidor local y los dispositivos de confianza desde un solo lugar.",
+    "connect.open_setup": "Configurar conexión",
+    "connect.page_not_started": "El servidor HTTPS local está detenido. Inícialo para vincular un teléfono.",
+    "connect.refresh_devices": "Actualizar",
+    "connect.page_hint": "Solo los dispositivos aprobados pueden acceder a la biblioteca. La revocación se aplica en la siguiente solicitud."
 }
