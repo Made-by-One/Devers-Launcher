@@ -18,6 +18,7 @@ from devers.utils import build_app_icon
 from devers.window import LauncherWindow
 from devers.theme import apply_application_theme
 from devers.dialogs.settings import SettingsDialog
+from devers.connect_dialog import ConnectDialog
 from devers.pages.game import GameDetailPage
 
 
@@ -92,6 +93,20 @@ def main():
         window.resize(1060, 700)
         capture("library", "library-compact.png")
         window.resize(1440, 900)
+        connect = ConnectDialog(window)
+        connect.resize(530, 695)
+        connect.show()
+        for _ in range(5):
+            app.processEvents()
+            time.sleep(0.02)
+        if not connect.grab().save(str(out / "connect.png")):
+            raise RuntimeError("Unable to capture connect.png")
+        connect.resize(440, 520)
+        app.processEvents()
+        if not connect.grab().save(str(out / "connect-compact.png")):
+            raise RuntimeError("Unable to capture connect-compact.png")
+        connect.hide()
+
         settings = SettingsDialog(cfg, window)
         settings.tabs.setCurrentIndex(1)
         settings.show()
