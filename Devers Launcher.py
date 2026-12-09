@@ -26,6 +26,11 @@ ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from devers.bootstrap import ensure_source_environment  # noqa: E402
+
+if not ensure_source_environment():
+    raise SystemExit(1)
+
 from devers.app import main  # noqa: E402
 
 
