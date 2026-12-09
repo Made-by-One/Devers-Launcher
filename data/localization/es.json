@@ -426,5 +426,7 @@
     "connect.open_setup": "Configurar conexión",
     "connect.page_not_started": "El servidor HTTPS local está detenido. Inícialo para vincular un teléfono.",
     "connect.refresh_devices": "Actualizar",
-    "connect.page_hint": "Solo los dispositivos aprobados pueden acceder a la biblioteca. La revocación se aplica en la siguiente solicitud."
+    "connect.page_hint": "Solo los dispositivos aprobados pueden acceder a la biblioteca. La revocación se aplica en la siguiente solicitud.",
+    "connect.auto_start": "Iniciar automáticamente el servidor Connect al abrir Devers Launcher",
+    "connect.auto_start_hint": "La vinculación del teléfono se conserva. El servidor HTTPS local se reiniciará en un puerto de red fijo al iniciar el launcher."
 }
