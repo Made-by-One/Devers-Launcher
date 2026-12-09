@@ -44,6 +44,14 @@ class ConnectAPI:
             return 200, {"revoked": True}
         if method == "GET" and path == "/api/v1/games":
             return 200, {"games": self.backend.games()}
+        favorite_match = re.fullmatch(r"/api/v1/games/([A-Za-z0-9_-]{1,128})/favorite", path)
+        if method == "POST" and favorite_match:
+            if set(body) != {"favorite"} or not isinstance(body.get("favorite"), bool):
+                return self.error(400, "invalid_body")
+            handler = getattr(self.backend, "set_favorite", None)
+            if handler is None:
+                return self.error(409, "unsupported_operation")
+            return handler(device, favorite_match.group(1), body["favorite"])
         if method == "GET" and path == "/api/v1/events":
             return 200, {"events": getattr(self.backend, "events", lambda: [])()}
         if method == "GET" and path == "/api/v1/operations":
@@ -60,6 +68,9 @@ class ConnectAPI:
                 return (200, game) if game is not None else self.error(404, "not_found")
             if method == "POST" and action:
                 return self._command(device, "launch", game_id, idempotency_key, body)
+        stop_match = re.fullmatch(r"/api/v1/games/([A-Za-z0-9_-]{1,128})/stop", path)
+        if method == "POST" and stop_match:
+            return self._command(device, "stop", stop_match.group(1), idempotency_key, body)
         match = re.fullmatch(r"/api/v1/operations/([A-Za-z0-9_-]{1,128})/cancel", path)
         if method == "POST" and match:
             return self._command(device, "cancel", match.group(1), idempotency_key, body)
