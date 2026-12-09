@@ -404,7 +404,7 @@
     "connect.forget_all": "忘记所有设备",
     "connect.network": "本地网络",
     "connect.lan_address": "电脑网络地址",
-    "connect.lan_hint": "通常会自动检测。请确保手机和电脑连接到同一个 Wi-Fi 网络。",
+    "connect.lan_hint": "地址根据默认网络路由选择。请确保手机和电脑位于同一 Wi-Fi/LAN。若连接超时，请在 Windows Defender 防火墙的专用网络中允许 Devers Launcher 或 Python。",
     "connect.advanced_tls": "高级证书设置",
     "connect.certificate_group": "HTTPS 证书（可选）",
     "connect.auto_generated": "留空时自动生成",
