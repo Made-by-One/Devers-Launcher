@@ -1029,13 +1029,15 @@ class GameDetailPage(Page):
         if developer:
             self.videos_body.addWidget(
                 self._media_heading(L.t("game.developer_media")))
-            self._add_video_grid(self.videos_body, developer, 0)
+            # The viewer combines screenshots and videos into one list.
+            self._add_video_grid(self.videos_body, developer, len(self._shot_items))
 
         if mine:
             self.videos_body.addWidget(self._media_heading(
                 f"{L.t('game.user_clips')}  ·  {len(mine)}"))
             visible = mine if self._show_all_videos else mine[:4]
-            self._add_video_grid(self.videos_body, visible, len(developer))
+            self._add_video_grid(
+                self.videos_body, visible, len(self._shot_items) + len(developer))
             if len(mine) > 4:
                 self.videos_body.addWidget(self._toggle_button(
                     L.t("game.show_less") if self._show_all_videos
