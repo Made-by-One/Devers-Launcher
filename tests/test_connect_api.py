@@ -14,8 +14,10 @@ class Backend:
         return []
     def events(self):
         return [{"id": "evt1", "title": "Example", "state": "started", "timestamp": 1}]
+    def set_favorite(self, device, game_id, favorite):
+        return 200, {"id": game_id, "favorite": favorite}
     def command(self, device, action, target, key):
-        return 202, {"operation_id": "op1"}
+        return 202, {"operation_id": "op1", "action": action}
 
 
 class APITests(unittest.TestCase):
@@ -37,6 +39,9 @@ class APITests(unittest.TestCase):
         self.assertEqual(self.api.dispatch("GET", "/api/v1/events", token=token)[1]["events"][0]["state"], "started")
         self.assertEqual(self.api.dispatch("GET", "/api/v1/events")[0], 401)
         self.assertEqual(self.api.dispatch("POST", "/api/v1/games/game1/launch", {}, token, "key1")[0], 202)
+        self.assertEqual(self.api.dispatch("POST", "/api/v1/games/game1/stop", {}, token, "key-stop")[1]["action"], "stop")
+        self.assertEqual(self.api.dispatch("POST", "/api/v1/games/game1/favorite", {"favorite": True}, token)[1]["favorite"], True)
+        self.assertEqual(self.api.dispatch("POST", "/api/v1/games/game1/favorite", {"favorite": "yes"}, token)[0], 400)
         self.assertEqual(self.api.dispatch("POST", "/api/v1/games/game1/launch", {"command": "bad"}, token, "key2")[0], 400)
         self.api.pairing.revoke(response["device_id"])
         self.assertEqual(self.api.dispatch("GET", "/api/v1/games", token=token)[0], 401)
