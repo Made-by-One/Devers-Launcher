@@ -12,6 +12,8 @@ class Backend:
         return next((g for g in self.games() if g["id"] == game_id), None)
     def operations(self):
         return []
+    def events(self):
+        return [{"id": "evt1", "title": "Example", "state": "started", "timestamp": 1}]
     def command(self, device, action, target, key):
         return 202, {"operation_id": "op1"}
 
@@ -32,6 +34,8 @@ class APITests(unittest.TestCase):
         self.assertEqual(status, 200)
         token = response["token"]
         self.assertEqual(self.api.dispatch("GET", "/api/v1/games", token=token)[1]["games"][0]["id"], "game1")
+        self.assertEqual(self.api.dispatch("GET", "/api/v1/events", token=token)[1]["events"][0]["state"], "started")
+        self.assertEqual(self.api.dispatch("GET", "/api/v1/events")[0], 401)
         self.assertEqual(self.api.dispatch("POST", "/api/v1/games/game1/launch", {}, token, "key1")[0], 202)
         self.assertEqual(self.api.dispatch("POST", "/api/v1/games/game1/launch", {"command": "bad"}, token, "key2")[0], 400)
         self.api.pairing.revoke(response["device_id"])
