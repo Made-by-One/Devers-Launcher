@@ -72,15 +72,14 @@ class CoverImage(QLabel):
         w, h = self.width(), self.height()
         if w <= 0 or h <= 0:
             return
+        # Preserve the complete artwork in both compact and regular cards.
+        # KeepAspectRatio avoids cropping landscape Steam headers and portrait
+        # library covers when they share the same responsive card component.
         scaled = self._source_pixmap.scaled(
             w, h,
-            Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+            Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.SmoothTransformation,
         )
-        if scaled.width() > w or scaled.height() > h:
-            x = (scaled.width() - w) // 2
-            y = (scaled.height() - h) // 2
-            scaled = scaled.copy(x, y, w, h)
         super().setPixmap(scaled)
 
 
