@@ -404,7 +404,7 @@
     "connect.forget_all": "Olvidar todos",
     "connect.network": "Red local",
     "connect.lan_address": "Dirección de red del PC",
-    "connect.lan_hint": "Se detecta automáticamente. El teléfono y el PC deben estar en la misma red Wi-Fi.",
+    "connect.lan_hint": "La dirección se elige según la ruta de red predeterminada. El teléfono y el PC deben estar en la misma red Wi-Fi/LAN. Si se agota el tiempo, permite Devers Launcher o Python en el Firewall de Windows para redes privadas.",
     "connect.advanced_tls": "Ajustes avanzados del certificado",
     "connect.certificate_group": "Certificado HTTPS (opcional)",
     "connect.auto_generated": "Se genera automáticamente si se deja vacío",
