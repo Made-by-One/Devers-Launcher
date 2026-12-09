@@ -419,5 +419,12 @@
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "撤销所有已配对设备的访问权限？",
     "connect.error_title": "连接错误",
-    "connect.no_devices": "尚未配对设备。请使用手机上的 Devers Connect 扫描二维码。"
+    "connect.no_devices": "尚未配对设备。请使用手机上的 Devers Connect 扫描二维码。",
+    "sidebar.connect": "Devers Connect",
+    "connect.page_title": "Devers Connect",
+    "connect.page_subtitle": "在一个位置管理手机连接、本地服务器和受信任设备。",
+    "connect.open_setup": "连接设置",
+    "connect.page_not_started": "本地 HTTPS 服务器已停止。启动服务器以配对手机。",
+    "connect.refresh_devices": "刷新",
+    "connect.page_hint": "只有获批准的设备才能访问游戏库。撤销权限将在设备下次请求时生效。"
 }
