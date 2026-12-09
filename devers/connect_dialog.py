@@ -253,7 +253,7 @@ class ConnectDialog(QDialog):
     def local_address():
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-                sock.connect(("192.0.2.1", 9))
+                sock.connect(("1.1.1.1", 53))
                 return sock.getsockname()[0]
         except OSError:
             return "127.0.0.1"
