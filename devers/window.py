@@ -516,7 +516,7 @@ class LauncherWindow(QMainWindow):
         if key == "web" and self.web_page is None:
             self.open_web()
             return
-        order = {"home": 0, "library": 1, "favorites": 2, "studio": 3, "web": 4, "connect": 5}
+        order = {"home": 0, "library": 1, "favorites": 2, "studio": 3, "connect": 4, "web": 5}
         pages = {"home": self.home_page, "library": self.library_page,
                  "favorites": self.fav_page, "studio": self.studio_page,
                  "web": self.web_page, "connect": self.connect_page}
