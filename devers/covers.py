@@ -57,19 +57,25 @@ def store_cover_bytes(source: str, data: bytes) -> str:
 
 
 def _cover_url_candidates(url: str):
-    """Steam header images do not exist for every app, so try other assets."""
-    yield url
+    """Prefer Steam's portrait library artwork for poster-shaped game cards."""
     match = re.search(r"/steam/apps/(\d+)/header\.jpg$", url)
     if match:
         appid = match.group(1)
-        for name in ("library_600x900.jpg", "capsule_616x353.jpg",
-                     "capsule_231x87.jpg", "logo.png"):
-            yield f"https://shared.steamstatic.com/store_item_assets/steam/apps/{appid}/{name}"
+        base = f"https://shared.steamstatic.com/store_item_assets/steam/apps/{appid}"
+        # The old header-first order cached a landscape banner and then cropped
+        # most of it in portrait cards. Try the dedicated library portrait first.
+        for name in ("library_600x900.jpg", "header.jpg",
+                     "capsule_616x353.jpg", "capsule_231x87.jpg", "logo.png"):
+            yield f"{base}/{name}"
+    else:
+        yield url
 
 
 def download_cover(url: str) -> str:
     """Downloads a remote cover once and stores it on disk."""
-    path = _cover_cache_file(url)
+    # Version the cache key so existing header-first images are refreshed.
+    cache_source = f"{url}|portrait-first-v2"
+    path = _cover_cache_file(cache_source)
     try:
         if path.exists() and path.stat().st_size > 0:
             return str(path)
@@ -85,7 +91,7 @@ def download_cover(url: str) -> str:
                 data = resp.read()
             if not data:
                 continue
-            saved = store_cover_bytes(url, data)
+            saved = store_cover_bytes(cache_source, data)
             if saved:
                 log.info(f"Обложка загружена и закеширована: {candidate}")
                 return saved
