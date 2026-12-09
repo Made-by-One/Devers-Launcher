@@ -28,7 +28,10 @@ if str(ROOT) not in sys.path:
 
 from devers.bootstrap import ensure_source_environment  # noqa: E402
 
-if not ensure_source_environment():
+_bootstrap_status = ensure_source_environment()
+if _bootstrap_status == 2:
+    raise SystemExit(0)
+if _bootstrap_status != 0:
     raise SystemExit(1)
 
 from devers.app import main  # noqa: E402
