@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QMessageBox
 
 
 class QtConnectBackend(QObject):
-    capabilities = ("games", "launch", "operations", "cancel")
+    capabilities = ("games", "launch", "stop", "favorites", "operations", "cancel")
     _dispatch = pyqtSignal(object)
     _approval = pyqtSignal(str, str)
 
@@ -148,6 +148,29 @@ class QtConnectBackend(QObject):
                     return {"mime": "image/jpeg", "data": base64.b64encode(data).decode("ascii")}
         return None
 
+    def set_favorite(self, device, game_id, favorite):
+        def apply():
+            w = self.window
+            key = next((k for k, m in w.manifests.items()
+                        if self._id(k) == game_id and not m.get("error")), None)
+            if key is None:
+                return (404, {"error": {"code": "not_found", "message": "not found"}})
+            favorites = set(w.config.get("favorites", []))
+            if favorite:
+                favorites.add(key)
+            else:
+                favorites.discard(key)
+            w.config["favorites"] = sorted(favorites)
+            w._save_config()
+            w.library_page.render(w.manifests)
+            w._render_favorites()
+            w._refresh_home()
+            page = w.game_pages.get(key)
+            if page is not None:
+                page.set_favorite(favorite)
+            return (200, {"id": game_id, "favorite": favorite})
+        return self._call(apply)
+
     def events(self):
         return self._call(lambda: list(getattr(self.window, "_connect_events", [])))
 
@@ -184,11 +207,22 @@ class QtConnectBackend(QObject):
             if len(self._seen) > 1024:
                 self._seen.popitem(last=False)
             return result
-        if action != "launch":
+        if action not in ("launch", "stop"):
             return ConnectAPI.error(409, "unsupported_operation")
         game_key = next((k for k, m in w.manifests.items() if self._id(k) == target and not m.get("error")), None)
         if game_key is None:
             return ConnectAPI.error(404, "not_found")
+        if action == "stop":
+            if w.active_game_key != game_key or not w.game_start_time:
+                return ConnectAPI.error(409, "not_running")
+            result = (202, {"game_id": target, "state": "stopping"})
+            self._seen[identity] = (action, target, result)
+            if len(self._seen) > 1024:
+                self._seen.popitem(last=False)
+            if not w.stop_game(key=game_key, confirm=False):
+                self._seen.pop(identity, None)
+                return ConnectAPI.error(409, "stop_failed")
+            return result
         if w._extract_pending or w.active_game_key:
             return ConnectAPI.error(409, "launcher_busy")
         result = (202, {"operation_id": uuid.uuid4().hex})
