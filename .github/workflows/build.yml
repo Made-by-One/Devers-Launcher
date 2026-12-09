@@ -1,9 +1,9 @@
-name: Development builds
+name: Devers Launcher 1.9 builds
 on:
   workflow_dispatch:
     inputs:
-      publish_1_8:
-        description: Publish v1.8 release after all platform builds pass
+      publish_1_9:
+        description: Publish v1.9 after all platform builds, tests and screenshots pass
         type: boolean
         default: false
   push:
@@ -31,21 +31,30 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libdbus-1-3 libnss3 libasound2t64
       - run: python -m pip install -r requirements.txt pyinstaller
-      - if: runner.os == 'Windows'
-        run: python -m PyInstaller --noconfirm --clean --collect-data certifi --windowed --onefile --name "Devers Launcher" --icon data/icon/app.ico --add-data "data/icon:data/icon" --add-data "data/localization:data/localization" "Devers Launcher.py"
-      - if: runner.os != 'Windows'
-        run: python -m PyInstaller --noconfirm --clean --collect-data certifi --windowed --onedir --name "Devers Launcher" --add-data "data/icon:data/icon" --add-data "data/localization:data/localization" "Devers Launcher.py"
-      - if: runner.os == 'Linux'
-        run: tar -czf Devers-Launcher-1.8-linux.tar.gz -C dist "Devers Launcher"
-      - if: runner.os == 'macOS'
-        run: ditto -c -k --sequesterRsrc --keepParent "dist/Devers Launcher.app" Devers-Launcher-1.8-macos.zip
+      - name: Build Windows onedir package
+        if: runner.os == 'Windows'
+        run: |
+          python -m PyInstaller --noconfirm --clean --collect-data certifi --windowed --onedir --name "Devers Launcher" --icon data/icon/app.ico --add-data "data/icon;data/icon" --add-data "data/localization;data/localization" "Devers Launcher.py"
+          Compress-Archive -Path "dist/Devers Launcher/*" -DestinationPath "Devers-Launcher-1.9-windows.zip"
+          if (!(Test-Path "dist/Devers Launcher/_internal/python312.dll")) { throw "PyInstaller onedir runtime is missing _internal/python312.dll" }
+          if (!(Test-Path "dist/Devers Launcher/Devers Launcher.exe")) { throw "Launcher executable missing from onedir package" }
+      - name: Build Linux package
+        if: runner.os == 'Linux'
+        run: |
+          python -m PyInstaller --noconfirm --clean --collect-data certifi --windowed --onedir --name "Devers Launcher" --add-data "data/icon:data/icon" --add-data "data/localization:data/localization" "Devers Launcher.py"
+          tar -czf Devers-Launcher-1.9-linux.tar.gz -C dist "Devers Launcher"
+      - name: Build macOS package
+        if: runner.os == 'macOS'
+        run: |
+          python -m PyInstaller --noconfirm --clean --collect-data certifi --windowed --onedir --name "Devers Launcher" --add-data "data/icon:data/icon" --add-data "data/localization:data/localization" "Devers Launcher.py"
+          ditto -c -k --sequesterRsrc --keepParent "dist/Devers Launcher.app" Devers-Launcher-1.9-macos.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Devers-Launcher-1.8-${{ matrix.platform }}
+          name: Devers-Launcher-1.9-${{ matrix.platform }}
           path: |
-            dist/*.exe
-            Devers-Launcher-1.8-*.tar.gz
-            Devers-Launcher-1.8-*.zip
+            Devers-Launcher-1.9-windows.zip
+            Devers-Launcher-1.9-*.tar.gz
+            Devers-Launcher-1.9-*.zip
           if-no-files-found: error
 
   verify:
@@ -66,6 +75,7 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m compileall -q devers tests scripts
       - run: python -m unittest discover -s tests -v
+
   screenshots:
     runs-on: ubuntu-latest
     env:
@@ -80,11 +90,12 @@ jobs:
       - run: python scripts/capture_screenshots.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Devers-Launcher-1.8-interface-preview
+          name: Devers-Launcher-1.9-interface-preview
           path: docs/screenshots/*.png
           if-no-files-found: error
+
   release:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_1_8)
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_1_9
     needs: [build, verify, screenshots]
     runs-on: ubuntu-latest
     permissions:
@@ -93,25 +104,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
-          pattern: Devers-Launcher-1.8-*
+          pattern: Devers-Launcher-1.9-*
           merge-multiple: true
-      - name: Publish version 1.8
+      - name: Publish version 1.9
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          exe="$(find release-assets -type f -name '*.exe' -print -quit)"
-          linux="$(find release-assets -type f -name 'Devers-Launcher-1.8-linux.tar.gz' -print -quit)"
-          mac="$(find release-assets -type f -name 'Devers-Launcher-1.8-macos.zip' -print -quit)"
-          test -n "$exe" && test -n "$linux" && test -n "$mac"
+          windows="$(find release-assets -type f -name 'Devers-Launcher-1.9-windows.zip' -print -quit)"
+          linux="$(find release-assets -type f -name 'Devers-Launcher-1.9-linux.tar.gz' -print -quit)"
+          mac="$(find release-assets -type f -name 'Devers-Launcher-1.9-macos.zip' -print -quit)"
+          test -n "$windows" && test -n "$linux" && test -n "$mac"
           mkdir -p publish
-          cp "$exe" publish/Devers-Launcher-1.8-windows.exe
-          cp "$linux" "$mac" publish/
+          cp "$windows" "$linux" "$mac" publish/
           (cd publish && sha256sum * > SHA256SUMS.txt)
-          release_tag="v1.8.${GITHUB_RUN_NUMBER}"
-          if gh release view "$release_tag" >/dev/null 2>&1; then
-            echo "$release_tag already exists; leaving existing release unchanged."
-            exit 0
+          if gh release view v1.9 >/dev/null 2>&1; then
+            echo "::error::v1.9 already exists; refusing to overwrite a published release"
+            exit 1
           fi
-          gh release create "$release_tag" publish/* --target "${GITHUB_SHA}" --title "Devers Launcher ${release_tag}" --notes "Automated Devers Launcher build. Platform packages are attached with SHA256 checksums. Automated tests and interface captures passed before publishing. Windows is the established platform. macOS build is unsigned and not notarized."
+          gh release create v1.9 publish/* --target "${GITHUB_SHA}" --title "Devers Launcher 1.9" --notes "Devers Launcher 1.9. Windows ships as an onedir ZIP to keep the Python runtime alongside the executable and avoid one-file temporary extraction failures. Linux and macOS packages included. SHA-256 checksums included. macOS build is unsigned and not notarized."
