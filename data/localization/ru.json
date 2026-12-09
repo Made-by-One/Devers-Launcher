@@ -418,5 +418,6 @@
     "connect.qr_expired": "Срок действия QR-кода истёк. Создайте новый.",
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "Отозвать доступ у всех сопряжённых устройств?",
-    "connect.error_title": "Ошибка подключения"
+    "connect.error_title": "Ошибка подключения",
+    "connect.no_devices": "Пока нет сопряжённых устройств. Отсканируйте QR-код в Devers Connect на телефоне."
 }
