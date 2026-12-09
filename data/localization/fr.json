@@ -426,5 +426,7 @@
     "connect.open_setup": "Configurer la connexion",
     "connect.page_not_started": "Le serveur HTTPS local est arrêté. Démarrez-le pour associer un téléphone.",
     "connect.refresh_devices": "Actualiser",
-    "connect.page_hint": "Seuls les appareils approuvés peuvent accéder à la bibliothèque. La révocation prend effet à la prochaine requête."
+    "connect.page_hint": "Seuls les appareils approuvés peuvent accéder à la bibliothèque. La révocation prend effet à la prochaine requête.",
+    "connect.auto_start": "Démarrer automatiquement le serveur Connect à l’ouverture de Devers Launcher",
+    "connect.auto_start_hint": "L’association du téléphone est conservée. Le serveur HTTPS local redémarrera sur un port réseau fixe au lancement du launcher."
 }
