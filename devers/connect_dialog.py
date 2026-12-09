@@ -7,7 +7,7 @@ import ssl
 import uuid
 from pathlib import Path
 
-from PyQt6.QtCore import QTimer, Qt
+from PyQt6.QtCore import QTimer, Qt, QSettings
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
     QApplication, QCheckBox, QDialog, QFileDialog, QFormLayout, QFrame, QGroupBox,
@@ -21,7 +21,7 @@ from .i18n import L
 from .connect_auth import PairingStore
 from .connect_api import ConnectAPI
 from .connect_qt import QtConnectBackend
-from .connect_transport import ConnectServer
+from .connect_transport import ConnectServer, DEFAULT_CONNECT_PORT
 
 
 class ConnectDialog(QDialog):
@@ -37,6 +37,7 @@ class ConnectDialog(QDialog):
         self.pairing = PairingStore(storage=self.connect_dir / "devices.json")
         self.info_origin = ""
         self.fingerprint = ""
+        self.preferences = QSettings("Made by One Studio", "Devers Launcher")
 
         self.setWindowTitle(L.t("connect.title"))
         self.setWindowIcon(QApplication.windowIcon())
@@ -189,6 +190,15 @@ class ConnectDialog(QDialog):
         form.addRow("", hint)
         layout.addWidget(network)
 
+        self.auto_start = QCheckBox(self.tr("auto_start"))
+        self.auto_start.setChecked(self.preferences.value("connect/auto_start", True, type=bool))
+        self.auto_start.toggled.connect(lambda value: self.preferences.setValue("connect/auto_start", value))
+        auto_hint = QLabel(self.tr("auto_start_hint"))
+        auto_hint.setWordWrap(True)
+        auto_hint.setObjectName("connectHint")
+        layout.addWidget(self.auto_start)
+        layout.addWidget(auto_hint)
+
         self.advanced = QCheckBox(self.tr("advanced_tls"))
         layout.addWidget(self.advanced)
         self.tls_group = QGroupBox(self.tr("certificate_group"))
@@ -318,7 +328,7 @@ class ConnectDialog(QDialog):
             fingerprint = hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()
             self.backend = QtConnectBackend(self.window, self.pairing)
             api = ConnectAPI(self.instance_id, self.backend, self.pairing)
-            self.server = ConnectServer(api, self.host.text().strip(), 0, str(cert), str(key))
+            self.server = ConnectServer(api, self.host.text().strip(), DEFAULT_CONNECT_PORT, str(cert), str(key))
             self.server.start()
             host, port = self.server.address
             self.info_origin = f"https://{host}:{port}"
