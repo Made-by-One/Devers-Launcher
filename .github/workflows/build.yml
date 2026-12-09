@@ -109,8 +109,9 @@ jobs:
           cp "$exe" publish/Devers-Launcher-1.8-windows.exe
           cp "$linux" "$mac" publish/
           (cd publish && sha256sum * > SHA256SUMS.txt)
-          if gh release view v1.8 >/dev/null 2>&1; then
-            echo "v1.8 already exists; leaving existing release unchanged."
+          release_tag="v1.8.${GITHUB_RUN_NUMBER}"
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            echo "$release_tag already exists; leaving existing release unchanged."
             exit 0
           fi
-          gh release create v1.8 publish/* --target "${GITHUB_SHA}" --title "Devers Launcher v1.8" --notes "Visual Architecture Update: new portrait game cards, adaptive library toolbar, categorized settings, larger game banners, collapsible technical details, improved empty states and dark palette. Includes verified HTTPS and popup fixes from 1.7.2. Automated tests and interface captures must pass before publishing. Windows is the established platform. macOS build is unsigned and not notarized. SHA256 checksums included."
+          gh release create "$release_tag" publish/* --target "${GITHUB_SHA}" --title "Devers Launcher ${release_tag}" --notes "Automated Devers Launcher build. Platform packages are attached with SHA256 checksums. Automated tests and interface captures passed before publishing. Windows is the established platform. macOS build is unsigned and not notarized."
