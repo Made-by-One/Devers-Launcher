@@ -251,12 +251,45 @@ class ConnectDialog(QDialog):
 
     @staticmethod
     def local_address():
+        """Prefer a real private LAN address over VPN/tunnel interfaces.
+
+        Do not probe an external route here: VPN clients can make that route
+        point at a tunnel adapter (for example 172.18.x.x) rather than Wi-Fi.
+        The user can still override this value in Settings.
+        """
+        import ipaddress
+
         try:
-            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
-                sock.connect(("1.1.1.1", 53))
-                return sock.getsockname()[0]
-        except OSError:
-            return "127.0.0.1"
+            candidates = {
+                item[4][0]
+                for item in socket.getaddrinfo(
+                    socket.gethostname(), None, socket.AF_INET,
+                    socket.SOCK_STREAM,
+                )
+                if item[4] and item[4][0]
+            }
+            candidates = {
+                address for address in candidates
+                if not ipaddress.ip_address(address).is_loopback
+                and not ipaddress.ip_address(address).is_link_local
+            }
+
+            def priority(address):
+                ip = ipaddress.ip_address(address)
+                octets = tuple(int(part) for part in address.split("."))
+                if ip in ipaddress.ip_network("192.168.0.0/16"):
+                    return (0, octets)
+                if ip in ipaddress.ip_network("10.0.0.0/8"):
+                    return (1, octets)
+                if ip in ipaddress.ip_network("172.16.0.0/12"):
+                    return (2, octets)
+                return (3, octets)
+
+            if candidates:
+                return sorted(candidates, key=priority)[0]
+        except (OSError, ValueError):
+            pass
+        return "127.0.0.1"
 
     def browse(self, field):
         path, _ = QFileDialog.getOpenFileName(
