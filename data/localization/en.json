@@ -404,7 +404,7 @@
     "connect.forget_all": "Forget all",
     "connect.network": "Local network",
     "connect.lan_address": "PC network address",
-    "connect.lan_hint": "Usually detected automatically. Keep your phone and PC on the same Wi-Fi network.",
+    "connect.lan_hint": "The address is selected from the default network route. Keep your phone and PC on the same Wi-Fi/LAN. If pairing times out, allow Devers Launcher or Python through Windows Defender Firewall on Private networks.",
     "connect.advanced_tls": "Advanced certificate settings",
     "connect.certificate_group": "HTTPS certificate (optional)",
     "connect.auto_generated": "Generated automatically if empty",
