@@ -31,6 +31,7 @@ from .games import (ExtractWorker, ManifestScanner, detect_executable)
 from .i18n import L
 from .pages.game import GameDetailPage
 from .pages.home import HomePage
+from .pages.connect import ConnectPage
 from .pages.library import LibraryPage
 from .pages.studio import StudioPage
 from .paths import (APP_ICON, BASE_DIR, CACHE_DIR, CACHE_PATH, CONFIG_PATH,
@@ -229,11 +230,14 @@ class LauncherWindow(QMainWindow):
         self.fav_page.favorite_toggled.connect(self.toggle_favorite)
 
         self.studio_page = StudioPage()
+        self.connect_page = ConnectPage(self)
+        self.connect_page.configure_requested.connect(self.open_connect)
 
         self.page_stack.addWidget(self.home_page)
         self.page_stack.addWidget(self.library_page)
         self.page_stack.addWidget(self.fav_page)
         self.page_stack.addWidget(self.studio_page)
+        self.page_stack.addWidget(self.connect_page)
 
         self.game_tabs = GameTabBar()
         self.game_tabs.setObjectName("GameTabs")
@@ -512,10 +516,10 @@ class LauncherWindow(QMainWindow):
         if key == "web" and self.web_page is None:
             self.open_web()
             return
-        order = {"home": 0, "library": 1, "favorites": 2, "studio": 3, "web": 4}
+        order = {"home": 0, "library": 1, "favorites": 2, "studio": 3, "web": 4, "connect": 5}
         pages = {"home": self.home_page, "library": self.library_page,
                  "favorites": self.fav_page, "studio": self.studio_page,
-                 "web": self.web_page}
+                 "web": self.web_page, "connect": self.connect_page}
         target = pages.get(key)
         if not target or key not in order:
             return
@@ -655,7 +659,7 @@ class LauncherWindow(QMainWindow):
 
     def _back_from_game(self, _key=None):
         target = self._game_return_page
-        if target not in ("home", "library", "favorites", "studio", "web"):
+        if target not in ("home", "library", "favorites", "studio", "web", "connect"):
             target = "library"
         self.sidebar.switch(target)
 
