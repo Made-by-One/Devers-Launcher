@@ -94,6 +94,7 @@ class LauncherWindow(QMainWindow):
         self.extract_worker = None
         self._extract_pending = False
         self._shutting_down = False
+        self._connect_events = []
         self._scan_pending = False
         self.active_process = None
         self.active_game_key = None
@@ -1295,6 +1296,18 @@ class LauncherWindow(QMainWindow):
         self._update_game_page_stats(key)
         self._refresh_home()
 
+    def _record_connect_event(self, key, state):
+        """Publish a bounded lifecycle event for paired Devers Connect devices."""
+        meta = self.manifests.get(key, {})
+        events = getattr(self, "_connect_events", [])
+        events.append({
+            "id": __import__("uuid").uuid4().hex,
+            "title": str(meta.get("name", key))[:160],
+            "state": state,
+            "timestamp": int(time.time()),
+        })
+        self._connect_events = events[-100:]
+
     def _start_session(self, key, process=None, names=None, path=""):
         """Begins a play-time session.
 
@@ -1322,10 +1335,11 @@ class LauncherWindow(QMainWindow):
         self._session_grace_until = (time.time() if process is not None
                                      else time.time() + 25)
         self.home_page.set_now_playing(key, self.game_start_time)
+        self._record_connect_event(key, "started")
         self._update_running_ui()
         if self._ext_timer is None:
             self._ext_timer = QTimer(self)
-            self._ext_timer.setInterval(2000)
+            self._ext_timer.setInterval(1500)
             self._ext_timer.timeout.connect(self._poll_external_session)
         self._ext_timer.start()
 
@@ -1492,6 +1506,7 @@ class LauncherWindow(QMainWindow):
             self._update_running_ui()
             return
         duration = time.time() - self.game_start_time if self.game_start_time else 0
+        self._record_connect_event(key, "lost" if lost else "closed")
         if duration > 5:
             times = self.stats.setdefault("play_times", {})
             times[key] = times.get(key, 0) + int(duration)
