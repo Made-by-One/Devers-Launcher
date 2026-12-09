@@ -10,7 +10,7 @@ from pathlib import Path
 from PyQt6.QtCore import QTimer, Qt
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
-    QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QLabel, QLineEdit,
+    QApplication, QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QLabel, QLineEdit,
     QPushButton, QFileDialog, QMessageBox, QListWidget, QListWidgetItem,
     QTabWidget, QWidget, QGroupBox, QCheckBox
 )
@@ -109,7 +109,7 @@ class ConnectDialog(QDialog):
         actions.addWidget(self.offer)
         self.copy = QPushButton(self.tr("copy_secret"))
         self.copy.setEnabled(False)
-        self.copy.clicked.connect(self.secret.copy)
+        self.copy.clicked.connect(lambda: QApplication.clipboard().setText(self.secret.text()))
         actions.addWidget(self.copy)
         layout.addLayout(actions)
 
@@ -286,7 +286,7 @@ class ConnectDialog(QDialog):
         self.qr.setPixmap(QPixmap())
 
     def forget_all(self):
-        if QMessageBox.question(self, self.tr("title"), self.tr("confirm_forget")) != QMessageBox.StandardButton.Yes:
+        if QMessageBox.question(self, self.tr("title_confirm"), self.tr("confirm_forget")) != QMessageBox.StandardButton.Yes:
             return
         try:
             store = self.pairing or PairingStore(storage=SAVE_DIR / "connect" / "devices.json")
