@@ -46,19 +46,29 @@ def _python_in_venv() -> Path:
     return ROOT / ".venv" / "bin" / "python"
 
 
-def _relaunch_in_project_venv() -> None:
-    """Create/use a project-local venv, without touching system Python."""
+def _relaunch_in_project_venv() -> bool:
+    """Start a separate process in the project venv; never replace IDLE's shell."""
     if sys.prefix != sys.base_prefix:
-        return
+        return False
     interpreter = _python_in_venv()
     if not interpreter.exists():
         _say("Devers Launcher: creating an isolated Python environment (.venv)…")
         venv.EnvBuilder(with_pip=True, clear=False).create(interpreter.parent.parent)
     if not interpreter.exists():
         raise RuntimeError("Could not create the project virtual environment.")
-    _say("Devers Launcher: switching to the project virtual environment…")
+    _say("Devers Launcher: starting Devers Launcher in the project virtual environment…")
     script = Path(sys.argv[0]).resolve()
-    os.execv(str(interpreter), [str(interpreter), str(script), *sys.argv[1:]])
+    command = [str(interpreter), str(script), *sys.argv[1:]]
+    if os.name == "nt":
+        flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
+        subprocess.Popen(command, cwd=ROOT, creationflags=flags,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, close_fds=True)
+    else:
+        subprocess.Popen(command, cwd=ROOT, start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, close_fds=True)
+    return True
 
 
 def _read_requirements():
@@ -98,8 +108,8 @@ def _missing_requirements():
     return missing
 
 
-def ensure_source_environment() -> bool:
-    """Validate a source checkout and install missing declared dependencies."""
+def ensure_source_environment() -> int:
+    """Return 0=ready, 1=error, 2=launched in the project venv."""
     if getattr(sys, "frozen", False):
         return True
 
@@ -116,7 +126,8 @@ def ensure_source_environment() -> bool:
         return False
 
     try:
-        _relaunch_in_project_venv()
+        if _relaunch_in_project_venv():
+            return 2
         missing = _missing_requirements()
         if not missing:
             _say("Devers Launcher: Python environment verified.")
@@ -140,7 +151,7 @@ def ensure_source_environment() -> bool:
                 _say("  - " + item)
             return False
         _say("Devers Launcher: all required libraries are ready.")
-        return True
+        return 0
     except Exception as exc:
         _say("Devers Launcher environment check failed: " + str(exc))
-        return False
+        return 1
