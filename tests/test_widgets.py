@@ -38,6 +38,13 @@ class WidgetTests(unittest.TestCase):
         self.assertFalse(card.cover.pixmap().isNull())
         card.close()
 
+    def test_steam_cover_prefers_portrait_library_art(self):
+        from devers.covers import _cover_url_candidates
+        candidates = list(_cover_url_candidates(
+            "https://shared.steamstatic.com/store_item_assets/steam/apps/123/header.jpg"))
+        self.assertTrue(candidates[0].endswith("/123/library_600x900.jpg"))
+        self.assertTrue(candidates[1].endswith("/123/header.jpg"))
+
     def test_cover_preserves_full_artwork(self):
         cover = CoverImage()
         cover.resize(200, 200)
