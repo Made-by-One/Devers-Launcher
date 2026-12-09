@@ -426,5 +426,7 @@
     "connect.open_setup": "Connection settings",
     "connect.page_not_started": "Local HTTPS server is stopped. Start it to pair a phone.",
     "connect.refresh_devices": "Refresh",
-    "connect.page_hint": "Only approved devices can access your game library. Revoking a device takes effect on its next request."
+    "connect.page_hint": "Only approved devices can access your game library. Revoking a device takes effect on its next request.",
+    "connect.auto_start": "Start the Connect server automatically when Devers Launcher opens",
+    "connect.auto_start_hint": "The saved phone pairing is preserved. The local HTTPS server will restart on the stable LAN port when the launcher starts."
 }
