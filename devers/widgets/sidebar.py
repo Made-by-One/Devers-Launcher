@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton,
 from ..i18n import L
 from ..paths import VERSION
 from ..theme import (ANIM, BLACK, LINE, SIDEBAR_COLLAPSED, SIDEBAR_EXPANDED,
-                     SURFACE, TEXT_MUTED, WHITE)
+                     SURFACE, SURFACE_3, TEXT_MUTED, WHITE)
 from ..utils import ensure_web_icon, get_icon, get_icon_tinted
 
 
@@ -81,7 +81,7 @@ class NavRail(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
         painter.fillRect(
             QRectF(0, self._indicator_y + 2, self.width(), self._indicator_h - 4),
-            QColor(WHITE),
+            QColor(SURFACE_3),
         )
         painter.end()
 
@@ -243,11 +243,11 @@ class CollapsibleSidebar(QFrame):
         padding = "0" if collapsed else "0 12px"
         align = "center" if collapsed else "left"
         bg = "transparent"
-        fg = BLACK if active else "#8C8C8C"
+        fg = WHITE if active else "#A0A0A6"
         weight = "800" if active else "600"
         fs = "17px" if collapsed else "12px"
-        hover_bg = "transparent" if active else SURFACE
-        hover_fg = BLACK if active else WHITE
+        hover_bg = SURFACE_3 if active else SURFACE
+        hover_fg = WHITE
         return f"""
             QPushButton {{
                 background-color: {bg}; color: {fg};
