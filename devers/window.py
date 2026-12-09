@@ -1933,7 +1933,10 @@ class LauncherWindow(QMainWindow):
             flags = 0
             for flag in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP", "CREATE_NO_WINDOW"):
                 flags |= getattr(subprocess, flag, 0)
-            subprocess.Popen(["cmd", "/c", str(script)], creationflags=flags, close_fds=True)
+            subprocess.Popen(
+                ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
+                creationflags=flags, close_fds=True,
+            )
             log.info(f"Установка обновления запущена: {script}")
             self.tray.hide()
             self.hide()
@@ -1944,60 +1947,79 @@ class LauncherWindow(QMainWindow):
                                  L.t("update.apply_error", error=str(e)))
 
     def _prepare_windows_update(self, archive: Path) -> Path:
-        """Extracts the downloaded build, then writes a script that swaps files
-        after the launcher exits and restarts it."""
+        """Stage a complete onedir payload and apply it after this process exits."""
         staging = UPDATES_DIR / "staging"
         if staging.exists():
             shutil.rmtree(staging, ignore_errors=True)
         staging.mkdir(parents=True, exist_ok=True)
 
-        exe_name = Path(sys.executable).name
         if archive.suffix.lower() == ".zip":
             with zipfile.ZipFile(archive) as zf:
                 root = staging.resolve()
                 for info in zf.infolist():
                     target = (staging / info.filename).resolve()
-                    if not str(target).startswith(str(root)):
-                        log.warning(f"Пропущен подозрительный путь в архиве: {info.filename}")
+                    try:
+                        if os.path.commonpath((str(root), str(target))) != str(root):
+                            log.warning("Пропущен подозрительный путь в архиве: %s", info.filename)
+                            continue
+                    except ValueError:
                         continue
                     zf.extract(info, staging)
-        elif archive.suffix.lower() in (".exe", ".msi"):
-            shutil.copy2(archive, staging / exe_name)
+        elif archive.suffix.lower() == ".exe":
+            # Compatibility with older one-file Windows releases.
+            shutil.copy2(archive, staging / "Devers Launcher.exe")
         else:
             raise ValueError(f"Unsupported update package: {archive.suffix}")
 
-        payload_exe = None
-        for candidate in (staging / exe_name, staging / "Devers Launcher.exe"):
-            if candidate.exists():
-                payload_exe = candidate
-                break
-        if payload_exe is None:
+        payload_exe = staging / "Devers Launcher.exe"
+        if not payload_exe.is_file():
             found = detect_executable(staging)
             if found:
                 payload_exe = Path(found)
-        if payload_exe is None:
+        if not payload_exe.is_file():
             raise FileNotFoundError("Launcher executable not found in update package")
+
+        # New Windows releases are PyInstaller onedir packages. Require their
+        # bundled runtime before touching the currently installed application.
+        runtime_candidates = (
+            payload_exe.parent / "_internal" / "python312.dll",
+            payload_exe.parent / "python312.dll",
+        )
+        has_runtime = any(candidate.is_file() for candidate in runtime_candidates)
+        if archive.suffix.lower() == ".zip" and not has_runtime:
+            raise FileNotFoundError(
+                "The update package is incomplete: python312.dll is missing. "
+                "The current installation was not modified."
+            )
 
         source_dir = payload_exe.parent
         target_exe = BASE_DIR / payload_exe.name
-        bat = UPDATES_DIR / "apply_update.bat"
-        content = (
-            "@echo off\r\n"
-            "setlocal\r\n"
-            f'powershell -NoProfile -WindowStyle Hidden -Command "Wait-Process -Id {os.getpid()} -ErrorAction SilentlyContinue"\r\n'
-            f'xcopy "{source_dir}\\*" "{BASE_DIR}\\" /E /Y /I >NUL\r\n'
-            f'start "" "{target_exe}"\r\n'
-            f'rmdir /S /Q "{staging}"\r\n'
-            'del "%~f0"\r\n'
-        )
-        try:
-            with open(bat, "w", encoding="mbcs", errors="replace", newline="") as f:
-                f.write(content)
-        except LookupError:
-            with open(bat, "w", encoding="cp1251", errors="replace", newline="") as f:
-                f.write(content)
-        log.info(f"Скрипт обновления: {bat}")
-        return bat
+        script = UPDATES_DIR / "apply_update.ps1"
+
+        def ps_quote(value):
+            return "'" + str(value).replace("'", "''") + "'"
+
+        lines = [
+            "$ErrorActionPreference = 'Stop'",
+            f"Wait-Process -Id {os.getpid()} -ErrorAction SilentlyContinue",
+            "$source = " + ps_quote(source_dir),
+            "$target = " + ps_quote(BASE_DIR),
+            "$log = " + ps_quote(UPDATES_DIR / "apply_update.log"),
+            "$robocopy = Start-Process -FilePath 'robocopy.exe' -ArgumentList @($source, $target, '/E', '/R:8', '/W:2', '/NFL', '/NDL', '/NJH', '/NJS', '/NP') -Wait -PassThru -NoNewWindow",
+            "if ($robocopy.ExitCode -ge 8) { Add-Content -Path $log -Value ('Copy failed: robocopy exit ' + $robocopy.ExitCode); exit 1 }",
+            f"$exe = {ps_quote(target_exe)}",
+            "if (-not (Test-Path -LiteralPath $exe)) { Add-Content -Path $log -Value 'Update failed: launcher executable missing after copy'; exit 2 }",
+            "$runtime = Join-Path $target '_internal\\python312.dll'",
+            "if (-not (Test-Path -LiteralPath $runtime)) { $runtime = Join-Path $target 'python312.dll' }",
+            "if (-not (Test-Path -LiteralPath $runtime)) { Add-Content -Path $log -Value 'Update failed: python312.dll missing after copy'; exit 3 }",
+            "Start-Process -FilePath $exe -WorkingDirectory $target",
+            "Start-Sleep -Seconds 2",
+            f"Remove-Item -LiteralPath {ps_quote(staging)} -Recurse -Force -ErrorAction SilentlyContinue",
+            "exit 0",
+        ]
+        script.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8-sig")
+        log.info("Скрипт обновления подготовлен: %s", script)
+        return script
 
     # ------------------------------------------------------------------
     #  DIALOGS
