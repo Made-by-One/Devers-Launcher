@@ -29,14 +29,18 @@ class SettingsDialog(FadeInDialog):
         self.config = config.copy()
         self.setWindowTitle(L.t("settings.title"))
         self.setWindowIcon(QApplication.windowIcon())
-        height = 820
+        width, height = 780, 820
         try:
             screen = QApplication.primaryScreen()
             if screen is not None:
-                height = min(height, max(560, screen.availableGeometry().height() - 80))
+                available = screen.availableGeometry()
+                # Keep the settings dialog fully on-screen on compact displays.
+                width = min(width, max(520, available.width() - 40))
+                height = min(height, max(480, available.height() - 80))
         except Exception:
             pass
-        self.resize(780, min(height, 670))
+        self.setMaximumWidth(width)
+        self.resize(width, min(height, 670))
         self.setStyleSheet(dialog_stylesheet())
 
         outer = QVBoxLayout(self)
