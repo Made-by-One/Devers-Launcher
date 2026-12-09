@@ -426,5 +426,7 @@
     "connect.open_setup": "连接设置",
     "connect.page_not_started": "本地 HTTPS 服务器已停止。启动服务器以配对手机。",
     "connect.refresh_devices": "刷新",
-    "connect.page_hint": "只有获批准的设备才能访问游戏库。撤销权限将在设备下次请求时生效。"
+    "connect.page_hint": "只有获批准的设备才能访问游戏库。撤销权限将在设备下次请求时生效。",
+    "connect.auto_start": "启动 Devers Launcher 时自动启动 Connect 服务",
+    "connect.auto_start_hint": "手机配对信息会保留。启动启动器时，本地 HTTPS 服务将在固定网络端口重新启动。"
 }
