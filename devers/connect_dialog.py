@@ -152,10 +152,15 @@ class ConnectDialog(QDialog):
         devices_layout = QVBoxLayout(devices_group)
         devices_layout.setContentsMargins(12, 16, 12, 12)
         devices_layout.setSpacing(8)
+        self.devices_empty = QLabel(self.tr("no_devices"))
+        self.devices_empty.setObjectName("connectHint")
+        self.devices_empty.setWordWrap(True)
+        devices_layout.addWidget(self.devices_empty)
         self.devices = QListWidget()
         self.devices.setMinimumHeight(58)
         self.devices.setMaximumHeight(116)
         devices_layout.addWidget(self.devices)
+        self.devices.currentItemChanged.connect(lambda *_: self._update_device_actions())
 
         revoke_row = QHBoxLayout()
         revoke_row.setSpacing(8)
@@ -316,6 +321,7 @@ class ConnectDialog(QDialog):
             self.qr.setPixmap(pixmap.scaled(
                 target, target, Qt.AspectRatioMode.KeepAspectRatio,
                 Qt.TransformationMode.SmoothTransformation))
+            self.copy.setEnabled(True)
             self.expiry.start(120000)
         except Exception as exc:
             self.pairing.invalidate_offer()
@@ -323,6 +329,8 @@ class ConnectDialog(QDialog):
 
     def expire_offer(self):
         self.secret.clear()
+        self.copy.setEnabled(False)
+        self.pairing.invalidate_offer()
         self.qr.setPixmap(QPixmap())
         self.qr.setText(self.tr("qr_expired") if self.server else self.tr("qr_placeholder"))
 
@@ -350,6 +358,13 @@ class ConnectDialog(QDialog):
             self.devices.addItem(item)
             if device["id"] == selected_id:
                 self.devices.setCurrentItem(item)
+        self.devices_empty.setVisible(self.devices.count() == 0)
+        self.devices.setVisible(self.devices.count() > 0)
+        self._update_device_actions()
+
+    def _update_device_actions(self):
+        self.revoke_button.setEnabled(self.devices.currentItem() is not None)
+        self.forget_button.setEnabled(self.devices.count() > 0)
 
     def revoke_selected(self):
         item = self.devices.currentItem()
