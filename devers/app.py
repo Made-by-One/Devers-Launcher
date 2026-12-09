@@ -70,11 +70,14 @@ def main(argv=None) -> int:
                 return
             from .connect_dialog import ConnectDialog
             dialog = ConnectDialog(window)
+            if not dialog.pairing.devices():
+                dialog.deleteLater()
+                return
             window._connect_dialog = dialog
             dialog.hide()
             dialog.toggle_server()
             dialog.hide()
-            log.info("Devers Connect automatic server startup requested")
+            log.info("Devers Connect automatic server startup requested for saved paired devices")
         except Exception:
             log.exception("Не удалось автоматически запустить Devers Connect")
 
