@@ -105,7 +105,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_1_9
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.publish_1_9) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release 1.9]')))
     needs: [build, verify, screenshots]
     runs-on: ubuntu-latest
     permissions:
