@@ -418,5 +418,6 @@
     "connect.qr_expired": "QR code expired. Generate a new one.",
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "Revoke access for every paired device?",
-    "connect.error_title": "Connection error"
+    "connect.error_title": "Connection error",
+    "connect.no_devices": "No devices paired yet. Scan the QR code with Devers Connect on your phone."
 }
