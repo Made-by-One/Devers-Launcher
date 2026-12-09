@@ -426,5 +426,7 @@
     "connect.open_setup": "Configurar ligação",
     "connect.page_not_started": "O servidor HTTPS local está parado. Inicie-o para emparelhar um telemóvel.",
     "connect.refresh_devices": "Atualizar",
-    "connect.page_hint": "Apenas dispositivos aprovados podem aceder à biblioteca. A revogação produz efeito no próximo pedido."
+    "connect.page_hint": "Apenas dispositivos aprovados podem aceder à biblioteca. A revogação produz efeito no próximo pedido.",
+    "connect.auto_start": "Iniciar automaticamente o servidor Connect ao abrir o Devers Launcher",
+    "connect.auto_start_hint": "O emparelhamento do telemóvel é guardado. O servidor HTTPS local será reiniciado numa porta de rede fixa ao iniciar o launcher."
 }
