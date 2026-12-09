@@ -419,5 +419,12 @@
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "Отозвать доступ у всех сопряжённых устройств?",
     "connect.error_title": "Ошибка подключения",
-    "connect.no_devices": "Пока нет сопряжённых устройств. Отсканируйте QR-код в Devers Connect на телефоне."
+    "connect.no_devices": "Пока нет сопряжённых устройств. Отсканируйте QR-код в Devers Connect на телефоне.",
+    "sidebar.connect": "Devers Connect",
+    "connect.page_title": "Devers Connect",
+    "connect.page_subtitle": "Управление подключением телефона, локальным сервером и доверенными устройствами в одном месте.",
+    "connect.open_setup": "Настроить подключение",
+    "connect.page_not_started": "Локальный HTTPS-сервер остановлен. Запустите его для сопряжения телефона.",
+    "connect.refresh_devices": "Обновить",
+    "connect.page_hint": "Доступ к библиотеке есть только у одобренных устройств. Отзыв доступа вступает в силу при следующем запросе устройства."
 }
