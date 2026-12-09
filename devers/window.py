@@ -1990,7 +1990,6 @@ class LauncherWindow(QMainWindow):
             dialog = self._connect_dialog = ConnectDialog(self)
         dialog.show()
         dialog.raise_()
-        dialog.begin_pairing()
 
     def open_settings(self):
         d = SettingsDialog(self.config, self)
