@@ -75,12 +75,22 @@ class QtConnectBackend(QObject):
         w = self.window
         favorites = set(w.config.get("favorites", []))
         times = w.stats.get("play_times", {})
-        return [{"id": self._id(key), "title": str(meta.get("name", "Game")),
-                 "favorite": key in favorites, "playtime_seconds": int(times.get(key, 0)),
-                 "state": "extracting" if key == w.active_game_key and w._extract_pending
-                 else "running" if key == w.active_game_key and w.game_start_time else "idle",
-                 "cover_available": bool(meta.get("cover_path") or meta.get("cover_url"))}
-                for key, meta in w.manifests.items() if not meta.get("error")]
+        counts = w.stats.get("launch_counts", {})
+        last_played = w.stats.get("last_played", {})
+        return [{
+            "id": self._id(key),
+            "title": str(meta.get("name", "Game")),
+            "favorite": key in favorites,
+            "playtime_seconds": int(times.get(key, 0)),
+            "launch_count": int(counts.get(key, 0)),
+            "last_played": int(last_played.get(key, 0)),
+            "type": str(meta.get("type", "game"))[:32],
+            "size_bytes": max(0, int(meta.get("size", 0) or 0)),
+            "description": str(meta.get("description", ""))[:1200],
+            "state": "extracting" if key == w.active_game_key and w._extract_pending
+            else "running" if key == w.active_game_key and w.game_start_time else "idle",
+            "cover_available": bool(meta.get("cover_path") or meta.get("cover_url")),
+        } for key, meta in w.manifests.items() if not meta.get("error")]
 
     def games(self):
         return self._call(self._games)
