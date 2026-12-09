@@ -1,7 +1,7 @@
-"""Design system: strictly monochrome, sharp-cornered, high-contrast.
+"""Design system: restrained graphite surfaces, soft borders and rounded cards.
 
-Every colour used by the chrome comes from this module, so the whole app stays
-inside a black/white palette.  Game covers are content and keep their colours.
+Chrome uses a neutral graphite palette inspired by modern desktop settings.
+Game covers are content and keep their colours.
 
 The module also exposes a tiny runtime ``UI`` switch board (grid backdrop,
 hover effects, compact cards) that the settings dialog can flip live.
@@ -13,26 +13,26 @@ from PyQt6.QtGui import (QColor, QLinearGradient, QPainter, QPen, QPalette,
 from PyQt6.QtWidgets import QGraphicsOpacityEffect
 
 # --- palette ---------------------------------------------------------------
-BLACK = "#09090B"
-SURFACE = "#101012"
-SURFACE_2 = "#141416"
-SURFACE_3 = "#202024"
-SURFACE_4 = "#27272B"
-LINE = "#252529"
-LINE_SOFT = "#101010"
-LINE_STRONG = "#39393F"
-WHITE = "#FAFAFA"
-TEXT = "#F4F4F4"
-TEXT_DIM = "#A6A6A6"
-TEXT_MUTED = "#A1A1AA"
-TEXT_FAINT = "#3C3C3C"
+BLACK = "#1B1B1D"
+SURFACE = "#202022"
+SURFACE_2 = "#27272A"
+SURFACE_3 = "#2D2D31"
+SURFACE_4 = "#343439"
+LINE = "#333337"
+LINE_SOFT = "#262629"
+LINE_STRONG = "#414146"
+WHITE = "#F3F3F5"
+TEXT = "#EEEEF0"
+TEXT_DIM = "#B2B2B8"
+TEXT_MUTED = "#96969E"
+TEXT_FAINT = "#5A5A62"
 
-GRID = "#0B0B0B"
-GRID_STRONG = "#111111"
-GRID_ACCENT = "#181818"
+GRID = "#1E1E20"
+GRID_STRONG = "#242427"
+GRID_ACCENT = "#29292D"
 
 # --- metrics ---------------------------------------------------------------
-CARD_RADIUS = 0
+CARD_RADIUS = 10
 SIDEBAR_EXPANDED = 220
 SIDEBAR_COLLAPSED = 64
 CONTENT_MARGIN = 34
@@ -293,10 +293,10 @@ def app_stylesheet() -> str:
 
         QFrame#Sidebar {{ background-color: {SURFACE}; border-right: 1px solid {LINE}; }}
         QFrame#BottomBar {{ background-color: {SURFACE}; border-top: 1px solid {LINE}; }}
-        QFrame#Hero {{ background-color: {SURFACE_2}; border: 1px solid {LINE}; }}
-        QFrame#StatTile {{ background-color: {SURFACE_2}; border: 1px solid {LINE_STRONG}; }}
-        QFrame#StudioCard {{ background-color: {SURFACE_2}; border: 1px solid {LINE}; }}
-        QFrame#RecentTile {{ background-color: {BLACK}; border: 1px solid {LINE}; }}
+        QFrame#Hero {{ background-color: {SURFACE_2}; border: 1px solid {LINE}; border-radius: 14px; }}
+        QFrame#StatTile {{ background-color: {SURFACE_2}; border: 1px solid {LINE_STRONG}; border-radius: 10px; }}
+        QFrame#StudioCard {{ background-color: {SURFACE_2}; border: 1px solid {LINE}; border-radius: 12px; }}
+        QFrame#RecentTile {{ background-color: {SURFACE}; border: 1px solid {LINE}; border-radius: 10px; }}
         QFrame#RecentTile:hover {{ border: 1px solid {WHITE}; }}
         QFrame#Hairline {{ background-color: {LINE}; border: none; }}
 
