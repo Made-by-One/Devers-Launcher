@@ -419,5 +419,12 @@
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "Revogar o acesso de todos os dispositivos emparelhados?",
     "connect.error_title": "Erro de ligação",
-    "connect.no_devices": "Ainda não há dispositivos emparelhados. Digitalize o código QR com o Devers Connect no telemóvel."
+    "connect.no_devices": "Ainda não há dispositivos emparelhados. Digitalize o código QR com o Devers Connect no telemóvel.",
+    "sidebar.connect": "Devers Connect",
+    "connect.page_title": "Devers Connect",
+    "connect.page_subtitle": "Gira a ligação do telemóvel, o servidor local e os dispositivos fidedignos num só lugar.",
+    "connect.open_setup": "Configurar ligação",
+    "connect.page_not_started": "O servidor HTTPS local está parado. Inicie-o para emparelhar um telemóvel.",
+    "connect.refresh_devices": "Atualizar",
+    "connect.page_hint": "Apenas dispositivos aprovados podem aceder à biblioteca. A revogação produz efeito no próximo pedido."
 }
