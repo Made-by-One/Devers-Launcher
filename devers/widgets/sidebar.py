@@ -78,10 +78,12 @@ class NavRail(QWidget):
         if self.active_key is None:
             return
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-        painter.fillRect(
-            QRectF(0, self._indicator_y + 2, self.width(), self._indicator_h - 4),
-            QColor(SURFACE_3),
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(SURFACE_3))
+        painter.drawRoundedRect(
+            QRectF(2, self._indicator_y + 2, self.width() - 4, self._indicator_h - 4),
+            8, 8,
         )
         painter.end()
 
