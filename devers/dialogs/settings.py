@@ -35,7 +35,7 @@ class SettingsDialog(FadeInDialog):
             if screen is not None:
                 available = screen.availableGeometry()
                 # Keep the settings dialog fully on-screen on compact displays.
-                width = min(width, max(520, available.width() - 40))
+                width = min(width, max(360, available.width() - 40))
                 height = min(height, max(480, available.height() - 80))
         except Exception:
             pass
