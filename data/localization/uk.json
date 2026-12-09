@@ -418,5 +418,6 @@
     "connect.qr_expired": "Термін дії QR-коду минув. Створіть новий.",
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "Відкликати доступ у всіх сполучених пристроїв?",
-    "connect.error_title": "Помилка підключення"
+    "connect.error_title": "Помилка підключення",
+    "connect.no_devices": "Ще немає сполучених пристроїв. Відскануйте QR-код у Devers Connect на телефоні."
 }
