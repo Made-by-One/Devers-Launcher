@@ -419,5 +419,12 @@
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "Revoke access for every paired device?",
     "connect.error_title": "Connection error",
-    "connect.no_devices": "No devices paired yet. Scan the QR code with Devers Connect on your phone."
+    "connect.no_devices": "No devices paired yet. Scan the QR code with Devers Connect on your phone.",
+    "sidebar.connect": "Devers Connect",
+    "connect.page_title": "Devers Connect",
+    "connect.page_subtitle": "Manage your phone connection, local server and trusted devices from one place.",
+    "connect.open_setup": "Connection settings",
+    "connect.page_not_started": "Local HTTPS server is stopped. Start it to pair a phone.",
+    "connect.refresh_devices": "Refresh",
+    "connect.page_hint": "Only approved devices can access your game library. Revoking a device takes effect on its next request."
 }
