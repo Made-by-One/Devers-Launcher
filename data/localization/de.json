@@ -419,5 +419,12 @@
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "Zugriff für alle gekoppelten Geräte widerrufen?",
     "connect.error_title": "Verbindungsfehler",
-    "connect.no_devices": "Noch keine Geräte gekoppelt. Scanne den QR-Code mit Devers Connect auf deinem Smartphone."
+    "connect.no_devices": "Noch keine Geräte gekoppelt. Scanne den QR-Code mit Devers Connect auf deinem Smartphone.",
+    "sidebar.connect": "Devers Connect",
+    "connect.page_title": "Devers Connect",
+    "connect.page_subtitle": "Verwalte Telefonverbindung, lokalen Server und vertrauenswürdige Geräte zentral.",
+    "connect.open_setup": "Verbindung einrichten",
+    "connect.page_not_started": "Der lokale HTTPS-Server ist gestoppt. Starte ihn, um ein Telefon zu koppeln.",
+    "connect.refresh_devices": "Aktualisieren",
+    "connect.page_hint": "Nur bestätigte Geräte können auf deine Spielebibliothek zugreifen. Der Widerruf greift bei der nächsten Anfrage."
 }
