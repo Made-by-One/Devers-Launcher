@@ -418,5 +418,6 @@
     "connect.qr_expired": "二维码已过期，请重新生成。",
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "撤销所有已配对设备的访问权限？",
-    "connect.error_title": "连接错误"
+    "connect.error_title": "连接错误",
+    "connect.no_devices": "尚未配对设备。请使用手机上的 Devers Connect 扫描二维码。"
 }
