@@ -1,4 +1,6 @@
 """Explicitly started HTTPS transport. No plaintext fallback."""
+
+DEFAULT_CONNECT_PORT = 52100
 import ipaddress
 import json
 import ssl
