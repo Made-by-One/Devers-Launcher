@@ -50,7 +50,7 @@ class WidgetTests(unittest.TestCase):
 
     def test_video_tiles_open_their_global_gallery_index(self):
         page = GameDetailPage("demo", {
-            "name": "Demo", "size": 1, "type": "steam", "appid": 123,
+            "name": "Demo", "size": 1, "type": "exe",
         }, {}, {})
         page._shot_items = [{"kind": "image"}, {"kind": "image"}]
         page._user_media = {"videos": [{
