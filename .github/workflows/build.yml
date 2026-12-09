@@ -38,6 +38,16 @@ jobs:
           Compress-Archive -Path "dist/Devers Launcher/*" -DestinationPath "Devers-Launcher-1.9-windows.zip"
           if (!(Test-Path "dist/Devers Launcher/_internal/python312.dll")) { throw "PyInstaller onedir runtime is missing _internal/python312.dll" }
           if (!(Test-Path "dist/Devers Launcher/Devers Launcher.exe")) { throw "Launcher executable missing from onedir package" }
+      - name: Smoke-test Windows bundled runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path "dist/Devers Launcher/Devers Launcher.exe"
+          $process = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 8
+          $process.Refresh()
+          if ($process.HasExited) { throw "Devers Launcher exited during the Windows onedir startup smoke test (exit code $($process.ExitCode))." }
+          Stop-Process -Id $process.Id -Force
       - name: Build Linux package
         if: runner.os == 'Linux'
         run: |
