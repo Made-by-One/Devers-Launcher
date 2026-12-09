@@ -418,5 +418,6 @@
     "connect.qr_expired": "QR-Code abgelaufen. Erstelle einen neuen.",
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "Zugriff für alle gekoppelten Geräte widerrufen?",
-    "connect.error_title": "Verbindungsfehler"
+    "connect.error_title": "Verbindungsfehler",
+    "connect.no_devices": "Noch keine Geräte gekoppelt. Scanne den QR-Code mit Devers Connect auf deinem Smartphone."
 }
