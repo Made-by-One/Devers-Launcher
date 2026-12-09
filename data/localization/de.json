@@ -404,7 +404,7 @@
     "connect.forget_all": "Alle entfernen",
     "connect.network": "Lokales Netzwerk",
     "connect.lan_address": "Netzwerkadresse des PCs",
-    "connect.lan_hint": "Wird normalerweise automatisch erkannt. Smartphone und PC müssen im selben WLAN sein.",
+    "connect.lan_hint": "Die Adresse wird anhand der Standardroute gewählt. Smartphone und PC müssen im selben WLAN/LAN sein. Erlaube bei Zeitüberschreitungen Devers Launcher oder Python in der Windows Defender Firewall für private Netzwerke.",
     "connect.advanced_tls": "Erweiterte Zertifikatseinstellungen",
     "connect.certificate_group": "HTTPS-Zertifikat (optional)",
     "connect.auto_generated": "Wird automatisch erstellt, wenn leer",
