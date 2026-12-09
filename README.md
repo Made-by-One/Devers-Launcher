@@ -15,7 +15,7 @@ Devers is a minimal, monochrome cross-platform game launcher for local games, St
 
 > **Version 1.9 — Visual Architecture Update.** Portrait game cards, adaptive library, categorized settings and a quieter dark interface. Linux and macOS support remains experimental. Verified HTTPS and popup fixes from 1.7.2 are retained.
 
-## Interface · 1.8
+## Interface · 1.9
 
 | Area | What's new |
 | --- | --- |
@@ -84,7 +84,7 @@ Only run games and archives from sources you trust. Archive validation is not a 
 
 | Platform | Local game support | Build |
 | --- | --- | --- |
-| Windows | EXE, BAT, CMD and existing DVP/ZIP workflow | EXE |
+| Windows | EXE, BAT, CMD and existing DVP/ZIP workflow | ZIP bundle (EXE + bundled Python runtime) |
 | Linux (experimental) | Native executables, SH, AppImage; Windows EXE via installed Wine | tar.gz |
 | macOS (experimental) | Native executables, SH, APP bundles; Windows EXE via compatible installed Wine | ZIP containing app bundle |
 
