@@ -112,6 +112,10 @@ Settings are stored in the application's configuration file. Use the configured 
 | `Esc` | Return to Home |
 | `Ctrl+Q` | Quit |
 
+## Devers Connect persistence
+
+The Devers Connect local HTTPS server uses a stable LAN port (`52100`), while the TLS certificate identity and approved-device records are stored in the launcher's save directory. Automatic server startup is enabled by default for saved pairings and can be disabled in the Connect settings. Closing the launcher to the system tray keeps the server running. Fully exiting the launcher stops the local server; it is automatically restored the next time the launcher opens when saved devices exist and automatic startup is enabled. The phone retries its saved endpoint while offline; if the PC's LAN address changes, use the app's **Forget computer and pair again** control and scan a fresh QR code.
+
 ## Development
 
 Run archive unit tests and headless Qt widget smoke tests locally:
