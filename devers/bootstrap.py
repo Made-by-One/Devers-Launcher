@@ -111,7 +111,7 @@ def _missing_requirements():
 def ensure_source_environment() -> int:
     """Return 0=ready, 1=error, 2=launched in the project venv."""
     if getattr(sys, "frozen", False):
-        return True
+        return 0
 
     missing_files = [str(path.relative_to(ROOT)) for path in SOURCE_FILES if not path.is_file()]
     if missing_files:
@@ -119,11 +119,11 @@ def ensure_source_environment() -> int:
         for name in missing_files:
             _say("  - " + name)
         _say("Download the complete source archive or clone the repository, then run this launcher again.")
-        return False
+        return 1
 
     if sys.version_info < (3, 10):
         _say("Devers Launcher requires Python 3.10 or newer. Detected: " + sys.version.split()[0])
-        return False
+        return 1
 
     try:
         if _relaunch_in_project_venv():
@@ -131,7 +131,7 @@ def ensure_source_environment() -> int:
         missing = _missing_requirements()
         if not missing:
             _say("Devers Launcher: Python environment verified.")
-            return True
+            return 0
 
         _say("Devers Launcher: installing or updating required libraries:")
         for item in missing:
@@ -142,14 +142,14 @@ def ensure_source_environment() -> int:
         if result.returncode:
             _say("Dependency installation failed. Check your internet connection and Python/pip installation.")
             _say("You can also run: " + " ".join(command))
-            return False
+            return 1
 
         remaining = _missing_requirements()
         if remaining:
             _say("Some dependencies are still unavailable:")
             for item in remaining:
                 _say("  - " + item)
-            return False
+            return 1
         _say("Devers Launcher: all required libraries are ready.")
         return 0
     except Exception as exc:
