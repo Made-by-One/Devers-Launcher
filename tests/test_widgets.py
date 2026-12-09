@@ -6,10 +6,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtCore import Qt
-from devers.widgets.cards import GameCard
+from devers.widgets.cards import CoverImage, GameCard
 from devers.widgets.sidebar import CollapsibleSidebar
 from devers.widgets.transfer import TransferPanel
 from devers.pages.home import HeroBanner, StatTile
+from devers.pages.game import GameDetailPage, VideoTile
 
 
 class WidgetTests(unittest.TestCase):
@@ -36,6 +37,36 @@ class WidgetTests(unittest.TestCase):
         card._on_cover_loaded("demo", image.toImage())
         self.assertFalse(card.cover.pixmap().isNull())
         card.close()
+
+    def test_cover_preserves_full_artwork(self):
+        cover = CoverImage()
+        cover.resize(200, 200)
+        source = QPixmap(400, 100)
+        source.fill(Qt.GlobalColor.white)
+        cover.set_cover_pixmap(source)
+        rendered = cover.pixmap()
+        self.assertEqual((rendered.width(), rendered.height()), (200, 50))
+        cover.close()
+
+    def test_video_tiles_open_their_global_gallery_index(self):
+        page = GameDetailPage("demo", {
+            "name": "Demo", "size": 1, "type": "steam", "appid": 123,
+        }, {}, {})
+        page._shot_items = [{"kind": "image"}, {"kind": "image"}]
+        page._user_media = {"videos": [{
+            "label": "Local clip", "path": "clip.mp4", "thumb": "",
+        }]}
+        selected = []
+        page._open_media = selected.append
+        page._render_videos([{
+            "name": "Developer trailer", "mp4": "https://example.test/trailer.mp4",
+        }])
+        tiles = page.videos_body.parentWidget().findChildren(VideoTile)
+        self.assertEqual(len(tiles), 2)
+        for tile in tiles:
+            tile.clicked.emit()
+        self.assertEqual(selected, [2, 3])
+        page.close()
 
     def test_sidebar_switch(self):
         sidebar = CollapsibleSidebar()
