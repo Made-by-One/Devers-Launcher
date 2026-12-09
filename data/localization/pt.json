@@ -418,5 +418,6 @@
     "connect.qr_expired": "O código QR expirou. Gere um novo.",
     "connect.title_confirm": "Devers Connect",
     "connect.confirm_forget": "Revogar o acesso de todos os dispositivos emparelhados?",
-    "connect.error_title": "Erro de ligação"
+    "connect.error_title": "Erro de ligação",
+    "connect.no_devices": "Ainda não há dispositivos emparelhados. Digitalize o código QR com o Devers Connect no telemóvel."
 }
