@@ -87,6 +87,8 @@ class ConnectPage(QWidget):
 
     def refresh(self):
         dialog = getattr(self.window, "_connect_dialog", None)
+        if dialog is not None:
+            self.store = dialog.pairing
         running = bool(dialog is not None and dialog.server is not None)
         self.status.setText(L.t("connect.status_running") if running else L.t("connect.status_stopped"))
         if running:
