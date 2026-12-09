@@ -90,7 +90,25 @@ class QtConnectBackend(QObject):
             "state": "extracting" if key == w.active_game_key and w._extract_pending
             else "running" if key == w.active_game_key and w.game_start_time else "idle",
             "cover_available": bool(meta.get("cover_path") or meta.get("cover_url")),
+            "cover_version": self._cover_version(meta),
         } for key, meta in w.manifests.items() if not meta.get("error")]
+
+    @staticmethod
+    def _cover_version(meta):
+        from pathlib import Path
+        from .covers import _cover_cache_file
+        paths = []
+        if meta.get("cover_path"):
+            paths.append(Path(meta["cover_path"]))
+        if meta.get("cover_url"):
+            paths.append(_cover_cache_file(meta["cover_url"]))
+        for path in paths:
+            try:
+                if path.is_file():
+                    return int(path.stat().st_mtime)
+            except OSError:
+                continue
+        return 0
 
     def games(self):
         return self._call(self._games)
