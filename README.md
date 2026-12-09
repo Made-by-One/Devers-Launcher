@@ -50,7 +50,7 @@ Actual PyQt interface captures with a demonstration library.
 
 - Unified library for DVP and ZIP archives, executables, scripts, shortcuts, linked game folders and Steam games.
 - Game detail pages, favorites, playtime and launch statistics.
-- Built-in browser, command palette, cover caching and configurable animations.
+- Built-in browser, command palette, cover caching and configurable animations.\n- Devers Connect: local HTTPS pairing, QR setup, device revocation and automatic local certificate generation.
 - Streamed archive extraction with byte-based progress, available-space checks, validated paths and isolated temporary directories.
 - Optional automatic cleanup after a game closes.
 - Eight existing interface languages; new strings fall back to English where translations are unavailable.
@@ -68,11 +68,10 @@ Download the current executable from [GitHub Releases](https://github.com/Made-b
 ```bat
 git clone --branch main https://github.com/Made-by-One/Devers-Launcher.git
 cd Devers-Launcher
-python -m pip install -r requirements.txt
 python "Devers Launcher.py"
 ```
 
-Dependencies: PyQt6 6.6+ and PyQt6-WebEngine 6.6+, and certifi.
+On the first source launch, the bootstrap checks the project files and Python version, creates an isolated `.venv`, and installs or repairs the libraries declared in `requirements.txt` (PyQt6, PyQt6-WebEngine, certifi, cryptography and qrcode). Later launches only verify the installed versions and do not reinstall packages unnecessarily. Packaged builds skip this step entirely. Keep an internet connection available for the first setup.
 
 1. Add games using the library toolbar, drag and drop supported files, or import Steam games.
 2. Select a game and press **Play**.
