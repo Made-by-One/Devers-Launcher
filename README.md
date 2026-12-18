@@ -139,3 +139,17 @@ Development continues on [main](https://github.com/Made-by-One/Devers-Launcher/t
 [MIT](LICENSE).
 
 <p align="center">Made with ✦ by <strong>Made by One Studio</strong></p>
+
+## Ecosystem integration · development branch
+
+Open a DVP 2 game built with Workmods enabled and choose **Open Workmods**.
+Select the trusted Workmods application once. The desktop keeps that association
+per installation. Use Disconnect to revoke the link. Game metadata alone cannot
+select a program or enable sharing. Compatible games receive DEVERS_GAME_ID
+and DEVERS_MODS_ROOT on launch. Applying a Workmods profile is blocked while
+a linked game holds its lock. Both apps must use the same local configuration
+directory. On Android, an updated Connect shows the profile and enabled count.
+
+Studio loads the four product versions on first visit from the public site,
+with a last-known-good local cache. Old DVP files, Connect v1 routes, local
+statistics and favorites continue to use their existing keys.

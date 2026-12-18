@@ -1,4 +1,8 @@
 {
+    "mods.open": "打开 Workmods",
+    "mods.select": "选择 Workmods 应用",
+    "mods.unlink": "断开 Workmods",
+    "mods.version": "游戏版本",
     "_name": "简体中文",
     "_code": "zh",
     "app.title": "Devers Launcher",

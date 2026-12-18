@@ -1,4 +1,8 @@
 {
+    "mods.open": "Відкрити Workmods",
+    "mods.select": "Виберіть програму Workmods",
+    "mods.unlink": "Від’єднати Workmods",
+    "mods.version": "Версія гри",
     "_name": "Українська",
     "_code": "uk",
     "app.title": "Devers Launcher",

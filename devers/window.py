@@ -11,6 +11,9 @@ import time
 import tempfile
 import webbrowser
 import zipfile
+import uuid
+from . import ecosystem
+from .game_lock import acquire
 from pathlib import Path
 
 from PyQt6.QtCore import (QEasingCurve, QParallelAnimationGroup, QPoint,
@@ -80,6 +83,7 @@ class LauncherWindow(QMainWindow):
         self.stats.setdefault("play_times", {})
         self.stats.setdefault("launch_counts", {})
         self.stats.setdefault("last_played", {})
+        self._profile_lock = None
         self.manifests = {}
         self.cover_pool = QThreadPool()
         self.scanner = None
@@ -602,6 +606,7 @@ class LauncherWindow(QMainWindow):
             is_favorite=key in favorites,
             parent=self.page_stack,
         )
+        page.workmods_requested.connect(self._open_workmods)
         page.play_requested.connect(self.play_by_key)
         page.stop_requested.connect(self.stop_game)
         page.favorite_toggled.connect(self.toggle_favorite)
@@ -722,6 +727,7 @@ class LauncherWindow(QMainWindow):
             page = self.game_pages.get(key)
             if page is None:
                 continue
+            page.config = self.config
             page.update_meta(meta, key in favorites)
             page.update_stats(
                 play_time=self.stats.get("play_times", {}).get(key),
@@ -877,6 +883,8 @@ class LauncherWindow(QMainWindow):
             self._scan_pending = False
             self.scan_library()
             return
+        if ecosystem.assign_installations(manifests, self.config):
+            self._save_config()
         self.manifests = manifests
         cache_to_save = {}
         for key, meta in manifests.items():
@@ -1059,7 +1067,41 @@ class LauncherWindow(QMainWindow):
             ".lnk": "shortcut", ".url": "shortcut",
         }.get(ext, "dvp")
 
-    def play_by_key(self, key):
+    def _open_workmods(self, key, unlink=False):
+        meta = self.manifests.get(key, {})
+        if not meta.get("workmods") or not meta.get("installation_id"):
+            return
+        if key == self.active_game_key:
+            QMessageBox.information(self, "Workmods", L.t("launch.already_running"))
+            return
+        links = self.config.setdefault("workmods_links", {})
+        if unlink:
+            links.pop(meta["installation_id"], None)
+            self.config.pop("workmods_app", None)
+        else:
+            app = self.config.get("workmods_app", "")
+            if not app or not os.path.exists(app):
+                app, _ = QFileDialog.getOpenFileName(self, L.t("mods.select"))
+                if not app:
+                    return
+            try:
+                command = [app]
+                if sys.platform == "darwin" and app.endswith(".app"):
+                    command = ["open", "-a", app, "--args"]
+                elif app.endswith(".py") and not getattr(sys, "frozen", False):
+                    command = [sys.executable, app]
+                subprocess.Popen([*command, "--game", meta["game_id"]], shell=False)
+            except OSError as exc:
+                self.config.pop("workmods_app", None)
+                self._save_config()
+                QMessageBox.warning(self, "Workmods", str(exc))
+                return
+            links[meta["installation_id"]] = meta["game_id"]
+            self.config["workmods_app"] = app
+        self._save_config()
+        self._refresh_game_pages()
+
+    def play_by_key(self, key, operation_id=None):
         if self._extract_pending:
             QMessageBox.information(self, L.t("menu.play"), L.t("launch.extract_busy"))
             return
@@ -1078,6 +1120,7 @@ class LauncherWindow(QMainWindow):
                                  L.t("launch.corrupted", error=meta["error"]))
             return
 
+        self._connect_operation_id = operation_id or uuid.uuid4().hex
         game_type = meta.get("type") or self._guess_type(meta)
         name = meta.get("name", "game")
 
@@ -1136,7 +1179,6 @@ class LauncherWindow(QMainWindow):
         self.fav_page.set_card_progress(key, True, 0)
         self.library_page.status.setText(L.t("launch.extracting", name=name))
 
-        self._connect_operation_id = __import__("uuid").uuid4().hex
         self._connect_transfer_bytes = (0, 0)
         self._extract_pending = True
         self.transfer_panel.begin(name)
@@ -1167,8 +1209,11 @@ class LauncherWindow(QMainWindow):
                                  shell=False, creationflags=flags)
                 names = game_exe_names(cwd) if cwd else []
             else:
+                if ecosystem.linked(meta, self.config):
+                    self._profile_lock = acquire(meta["game_id"])
                 process = subprocess.Popen(
-                    launch_command(exe_path), cwd=cwd, shell=False, creationflags=flags)
+                    launch_command(exe_path), cwd=cwd, shell=False, creationflags=flags,
+                    env=ecosystem.launch_env(meta, self.config))
                 names = [os.path.basename(exe_path).lower()]
                 extra = game_exe_names(cwd) if cwd else []
                 names.extend(n for n in extra if n not in names)
@@ -1182,6 +1227,10 @@ class LauncherWindow(QMainWindow):
                                                  pid=pid_text))
             log.info(f"Запуск: {name} (PID {pid_text})")
         except Exception as e:
+            if self._profile_lock and not self.game_start_time:
+                self._profile_lock.close()
+                self._profile_lock = None
+            self._record_connect_event(key, "failed")
             log.exception("Ошибка запуска")
             QMessageBox.critical(self, L.t("launch.start_error"), str(e))
 
@@ -1221,7 +1270,9 @@ class LauncherWindow(QMainWindow):
 
     def _on_extracted(self, path, ok, err, meta):
         events = getattr(self, "_connect_events", [])
-        events.append({"id": getattr(self, "_connect_operation_id", __import__("uuid").uuid4().hex),
+        events.append({"id": self._connect_operation_id,
+                       "operation_id": self._connect_operation_id,
+                       "stage": "extract",
                        "title": str(meta.get("name", "Game")),
                        "state": "completed" if ok else "cancelled" if err == "cancelled" else "failed"})
         self._connect_events = events[-100:]
@@ -1306,6 +1357,7 @@ class LauncherWindow(QMainWindow):
         events = getattr(self, "_connect_events", [])
         events.append({
             "id": __import__("uuid").uuid4().hex,
+            "operation_id": getattr(self, "_connect_operation_id", ""),
             "title": str(meta.get("name", key))[:160],
             "state": state,
             "timestamp": int(time.time()),
@@ -1531,6 +1583,9 @@ class LauncherWindow(QMainWindow):
                     self.library_page.status.setText(L.t("launch.cleaned"))
             except Exception as e:
                 log.warning(f"Не удалось очистить: {e}")
+        if self._profile_lock:
+            self._profile_lock.close()
+            self._profile_lock = None
         self.temp_dir = None
         self.active_process = None
         self.active_game_key = None

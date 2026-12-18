@@ -1,4 +1,8 @@
 {
+    "mods.open": "Открыть Workmods",
+    "mods.select": "Выберите приложение Workmods",
+    "mods.unlink": "Отключить Workmods",
+    "mods.version": "Версия игры",
     "_name": "Русский",
     "_code": "ru",
     "app.title": "Devers Launcher",

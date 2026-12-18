@@ -1,6 +1,11 @@
 """Studio page: the Made by One brand, projects and release shortcuts."""
 
-from PyQt6.QtCore import Qt
+import json
+from PyQt6.QtCore import Qt, QUrl
+from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
+from ..catalog import rows
+from ..utils import load_json, save_json
+from ..paths import CACHE_DIR
 from PyQt6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel,
                              QPushButton, QVBoxLayout, QWidget)
 
@@ -22,6 +27,10 @@ PROJECTS = (
      "https://github.com/Made-by-One/Devers-Launcher"),
     ("Devers Packer", "Packer for .dvp game archives.",
      "https://github.com/Made-by-One/Devers-Packer"),
+    ("Devers Workmods", "Mod management and Unity SDK.",
+     "https://github.com/Made-by-One/Devers-Workmods"),
+    ("Devers Connect", "Android companion for Launcher.",
+     "https://github.com/Made-by-One/Devers-Connect"),
 )
 
 
@@ -69,6 +78,8 @@ class ProjectRow(QFrame):
         title = QLabel(name.upper())
         title.setStyleSheet("color: #FFFFFF; font-size: 12px; font-weight: 800; letter-spacing: 1px; border: none;")
         desc = QLabel(description)
+        desc.setTextFormat(Qt.TextFormat.PlainText)
+        desc.setWordWrap(True)
         desc.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 10px; border: none;")
         info.addWidget(title)
         info.addWidget(desc)
@@ -218,8 +229,12 @@ class StudioPage(Page):
         projects_title = QLabel(L.t("studio.products_title").upper())
         projects_title.setObjectName("SectionTitle")
         sl.addWidget(projects_title)
-        for name, desc, url in PROJECTS:
-            sl.addWidget(ProjectRow(name, desc, url))
+        self.projects = QVBoxLayout()
+        sl.addLayout(self.projects)
+        self._catalog_path = CACHE_DIR / "studio-v1.json"
+        self._network = QNetworkAccessManager(self)
+        self._requested = False
+        self._render_catalog(load_json(self._catalog_path, {}))
 
         sl.addSpacing(10)
         links_title = QLabel(L.t("studio.links").upper())
@@ -247,5 +262,48 @@ class StudioPage(Page):
         sl.addWidget(link_github)
 
         sl.addStretch()
-        body.addWidget(side, stretch=0)
+        from PyQt6.QtWidgets import QScrollArea
+        view = QScrollArea()
+        view.setWidgetResizable(True)
+        view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        view.setFixedWidth(364)
+        view.setWidget(side)
+        body.addWidget(view, stretch=0)
         root.addLayout(body, stretch=1)
+
+    def _render_catalog(self, data):
+        try:
+            records = rows(data, L.current_lang)
+        except ValueError:
+            if self.projects.count():
+                return False
+            records = PROJECTS
+        while self.projects.count():
+            self.projects.takeAt(0).widget().deleteLater()
+        for item in records:
+            self.projects.addWidget(ProjectRow(*item))
+        return True
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if self._requested:
+            return
+        self._requested = True
+        req = QNetworkRequest(QUrl(WEBSITE_URL + "data/releases.json"))
+        req.setTransferTimeout(8000)
+        reply = self._network.get(req)
+        reply.readyRead.connect(lambda: reply.abort() if reply.bytesAvailable() > 262144 else None)
+
+        def finish():
+            try:
+                if reply.error() != QNetworkReply.NetworkError.NoError:
+                    return
+                data = json.loads(bytes(reply.readAll()))
+                if self._render_catalog(data):
+                    save_json(self._catalog_path, data)
+            except (ValueError, RecursionError):
+                pass
+            finally:
+                reply.deleteLater()
+
+        reply.finished.connect(finish)

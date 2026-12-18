@@ -1,4 +1,8 @@
 {
+    "mods.open": "Ouvrir Workmods",
+    "mods.select": "Choisir l’application Workmods",
+    "mods.unlink": "Déconnecter Workmods",
+    "mods.version": "Version du jeu",
     "_name": "Français",
     "_code": "fr",
     "app.title": "Devers Launcher",

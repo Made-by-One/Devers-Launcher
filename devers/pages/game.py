@@ -4,13 +4,14 @@ import os
 import time
 from datetime import datetime
 
-from PyQt6.QtCore import QSize, Qt, QThreadPool, pyqtSignal
+from PyQt6.QtCore import QTimer, QSize, Qt, QThreadPool, pyqtSignal
 from PyQt6.QtGui import (QColor, QFont, QFontMetrics, QLinearGradient, QPainter,
                          QPixmap)
 from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QLabel,
                              QProgressBar, QPushButton, QScrollArea,
                              QSizePolicy, QVBoxLayout, QWidget)
 
+from .. import ecosystem
 from ..covers import CoverLoader
 from ..i18n import L
 from ..steam import find_steam_path
@@ -341,6 +342,7 @@ class AchievementRow(QFrame):
 class GameDetailPage(Page):
     """One game, one page.  Opened as a tab from the library."""
 
+    workmods_requested = pyqtSignal(str, bool)
     play_requested = pyqtSignal(str)
     stop_requested = pyqtSignal(str)
     favorite_toggled = pyqtSignal(str)
@@ -449,6 +451,19 @@ class GameDetailPage(Page):
         self.details_toggle.toggled.connect(lambda expanded: self.details_toggle.setText(
             ("▾  " if expanded else "▸  ") + L.t("game.details")))
         details_box.hide()
+        self.mods_btn = QPushButton()
+        self.mods_btn.setStyleSheet(self._tool_style())
+        self.mods_btn.setMinimumHeight(36)
+        self.mods_btn.clicked.connect(lambda: self.workmods_requested.emit(self.key, False))
+        self.unlink_btn = QPushButton(L.t("mods.unlink"))
+        self.unlink_btn.setStyleSheet(self._tool_style())
+        self.unlink_btn.clicked.connect(lambda: self.workmods_requested.emit(self.key, True))
+        right.addWidget(self.mods_btn)
+        right.addWidget(self.unlink_btn)
+        self.mods_timer = QTimer(self)
+        self.mods_timer.timeout.connect(self._refresh_mods)
+        self.mods_timer.start(3000)
+        self._refresh_mods()
         right.addWidget(self.details_toggle)
         right.addWidget(details_box)
         right.addStretch(1)
@@ -712,6 +727,19 @@ class GameDetailPage(Page):
         if not image.isNull():
             self.hero.set_cover(QPixmap.fromImage(image))
 
+    def _refresh_mods(self):
+        supported = self.meta.get("workmods") is True
+        self.mods_btn.setVisible(supported)
+        self.unlink_btn.setVisible(ecosystem.linked(self.meta, self.config))
+        if supported:
+            info = ecosystem.mods(self.meta, self.config)
+            label = L.t("mods.open")
+            if info:
+                label = "Workmods  ·  " + str(info["enabled_count"]) + "  ·  " + (
+                    info["profile"][:32] or self.meta["game_id"])
+            self.mods_btn.setText(label)
+            self.mods_btn.setToolTip(L.t("mods.select") + " · " + self.meta["game_id"])
+
     def _render_details(self, store):
         _clear_layout(self.details_layout)
         store = store or {}
@@ -729,6 +757,10 @@ class GameDetailPage(Page):
                 (L.t("game.size"), human_size(self.meta.get("size", 0))),
                 (L.t("game.path"), self.meta.get("path", "") or "—"),
             ]
+        if self.meta.get("game_id"):
+            rows.insert(0, ("Devers ID", self.meta["game_id"]))
+        if self.meta.get("game_version"):
+            rows.insert(0, (L.t("mods.version"), self.meta["game_version"]))
         for title, value in rows:
             self._detail_row(title, value)
         if store.get("store_url"):
@@ -1068,6 +1100,9 @@ class GameDetailPage(Page):
 
     def update_meta(self, meta, is_favorite=None):
         self.meta = dict(meta or {})
+        self._refresh_mods()
+        if not self._is_steam:
+            self._render_details({})
         self.hero.set_title(self.meta.get("name", self.key))
         self.hero.meta.setText(self._hero_meta())
         if is_favorite is not None:
