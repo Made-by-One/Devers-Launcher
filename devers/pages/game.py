@@ -342,6 +342,7 @@ class AchievementRow(QFrame):
 class GameDetailPage(Page):
     """One game, one page.  Opened as a tab from the library."""
 
+    profile_requested = pyqtSignal(str)
     workmods_requested = pyqtSignal(str, bool)
     play_requested = pyqtSignal(str)
     stop_requested = pyqtSignal(str)
@@ -459,10 +460,16 @@ class GameDetailPage(Page):
         self.unlink_btn.setStyleSheet(self._tool_style())
         self.unlink_btn.clicked.connect(lambda: self.workmods_requested.emit(self.key, True))
         right.addWidget(self.mods_btn)
+        self.profile_btn = QPushButton(L.t("mods.profile"))
+        self.profile_btn.setStyleSheet(self._tool_style())
+        self.profile_btn.setMinimumHeight(36)
+        self.profile_btn.clicked.connect(lambda: self.profile_requested.emit(self.key))
+        right.addWidget(self.profile_btn)
         right.addWidget(self.unlink_btn)
         self.mods_timer = QTimer(self)
         self.mods_timer.timeout.connect(self._refresh_mods)
-        self.mods_timer.start(3000)
+        if self.meta.get("workmods"):
+            self.mods_timer.start(3000)
         self._refresh_mods()
         right.addWidget(self.details_toggle)
         right.addWidget(details_box)
@@ -731,8 +738,9 @@ class GameDetailPage(Page):
         supported = self.meta.get("workmods") is True
         self.mods_btn.setVisible(supported)
         self.unlink_btn.setVisible(ecosystem.linked(self.meta, self.config))
+        info = ecosystem.mods(self.meta, self.config) if supported else None
+        self.profile_btn.setVisible(bool(ecosystem.profiles(info)))
         if supported:
-            info = ecosystem.mods(self.meta, self.config)
             label = L.t("mods.open")
             if info:
                 label = "Workmods  ·  " + str(info["enabled_count"]) + "  ·  " + (
@@ -1100,6 +1108,10 @@ class GameDetailPage(Page):
 
     def update_meta(self, meta, is_favorite=None):
         self.meta = dict(meta or {})
+        if self.meta.get("workmods"):
+            self.mods_timer.start(3000)
+        else:
+            self.mods_timer.stop()
         self._refresh_mods()
         if not self._is_steam:
             self._render_details({})

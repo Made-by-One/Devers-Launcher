@@ -1,4 +1,6 @@
 {
+    "mods.profile": "应用模组配置",
+    "mods.error": "无法应用配置。请检查 Workmods 并关闭游戏。",
     "mods.open": "打开 Workmods",
     "mods.select": "选择 Workmods 应用",
     "mods.unlink": "断开 Workmods",

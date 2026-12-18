@@ -1,4 +1,6 @@
 {
+    "mods.profile": "Применить профиль модов",
+    "mods.error": "Не удалось применить профиль. Проверьте Workmods и закройте игру.",
     "mods.open": "Открыть Workmods",
     "mods.select": "Выберите приложение Workmods",
     "mods.unlink": "Отключить Workmods",

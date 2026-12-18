@@ -13,18 +13,13 @@ from PyQt6.QtGui import (QColor, QLinearGradient, QPainter, QPen, QPalette,
 from PyQt6.QtWidgets import QGraphicsOpacityEffect
 
 # --- palette ---------------------------------------------------------------
-BLACK = "#09090B"
-SURFACE = "#101012"
-SURFACE_2 = "#141416"
+from .devers_palette import BACKGROUND as BLACK, SURFACE, RAISED as SURFACE_2, LINE, TEXT, MUTED as TEXT_MUTED
 SURFACE_3 = "#202024"
 SURFACE_4 = "#27272B"
-LINE = "#252529"
 LINE_SOFT = "#101010"
 LINE_STRONG = "#39393F"
 WHITE = "#FAFAFA"
-TEXT = "#F4F4F4"
 TEXT_DIM = "#A6A6A6"
-TEXT_MUTED = "#A1A1AA"
 TEXT_FAINT = "#3C3C3C"
 
 GRID = "#0B0B0B"

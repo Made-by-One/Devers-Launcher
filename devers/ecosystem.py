@@ -48,7 +48,7 @@ def mods(meta, config):
     try:
         path = bridge_dir() / (game + ".json")
         with path.open("rb") as stream:
-            value = json.loads(stream.read(16385))
+            value = json.loads(stream.read(65537))
         if (not isinstance(value, dict) or value.get("schema_version") != 1
                 or value.get("game_id") != game or not isinstance(value.get("profile"), str)
                 or type(value.get("enabled_count")) is not int
@@ -59,6 +59,14 @@ def mods(meta, config):
         return value
     except (OSError, ValueError, RecursionError):
         return None
+
+
+def profiles(status):
+    values = (status or {}).get("profiles")
+    if not isinstance(values, list):
+        return []
+    return [v for v in values[:100] if isinstance(v, str) and v.isprintable()
+            and 0 < len(v) <= 80 and not v.startswith("-")]
 
 
 def public_fields(meta, config):

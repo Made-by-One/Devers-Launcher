@@ -83,6 +83,7 @@ class LauncherWindow(QMainWindow):
         self.stats.setdefault("play_times", {})
         self.stats.setdefault("launch_counts", {})
         self.stats.setdefault("last_played", {})
+        self._profile_change = None
         self._profile_lock = None
         self.manifests = {}
         self.cover_pool = QThreadPool()
@@ -607,6 +608,7 @@ class LauncherWindow(QMainWindow):
             parent=self.page_stack,
         )
         page.workmods_requested.connect(self._open_workmods)
+        page.profile_requested.connect(self._choose_profile)
         page.play_requested.connect(self.play_by_key)
         page.stop_requested.connect(self.stop_game)
         page.favorite_toggled.connect(self.toggle_favorite)
@@ -1067,6 +1069,51 @@ class LauncherWindow(QMainWindow):
             ".lnk": "shortcut", ".url": "shortcut",
         }.get(ext, "dvp")
 
+    @staticmethod
+    def _workmods_command(app):
+        if sys.platform == "darwin" and app.endswith(".app"):
+            return ["open", "-n", "-W", "-a", app, "--args"]
+        if app.endswith(".py") and not getattr(sys, "frozen", False):
+            return [sys.executable, app]
+        return [app]
+
+    def _choose_profile(self, key):
+        meta = self.manifests.get(key, {})
+        info = ecosystem.mods(meta, self.config)
+        names = ecosystem.profiles(info)
+        app = self.config.get("workmods_app")
+        if not names or not app or self._profile_change:
+            return
+        if key == self.active_game_key:
+            QMessageBox.information(self, "Workmods", L.t("launch.already_running"))
+            return
+        current = names.index(info["profile"]) if info["profile"] in names else 0
+        name, ok = QInputDialog.getItem(self, "Workmods", L.t("mods.profile"), names, current, False)
+        if not ok or not name or key == self.active_game_key or self._profile_change:
+            return
+        try:
+            self._profile_change = subprocess.Popen(
+                [*self._workmods_command(app), "--apply-profile", meta["game_id"], name],
+                shell=False)
+        except OSError as exc:
+            QMessageBox.warning(self, "Workmods", str(exc))
+            return
+        self._watch_profile(key, name)
+
+    def _watch_profile(self, key, name):
+        if self._shutting_down:
+            return
+        code = self._profile_change.poll()
+        if code is None:
+            QTimer.singleShot(200, lambda: self._watch_profile(key, name))
+            return
+        self._profile_change = None
+        self._refresh_game_pages()
+        if code:
+            QMessageBox.warning(self, "Workmods", L.t("mods.error"))
+        else:
+            self.notify("Workmods · " + name, "success")
+
     def _open_workmods(self, key, unlink=False):
         meta = self.manifests.get(key, {})
         if not meta.get("workmods") or not meta.get("installation_id"):
@@ -1077,7 +1124,8 @@ class LauncherWindow(QMainWindow):
         links = self.config.setdefault("workmods_links", {})
         if unlink:
             links.pop(meta["installation_id"], None)
-            self.config.pop("workmods_app", None)
+            if not links:
+                self.config.pop("workmods_app", None)
         else:
             app = self.config.get("workmods_app", "")
             if not app or not os.path.exists(app):
@@ -1085,11 +1133,7 @@ class LauncherWindow(QMainWindow):
                 if not app:
                     return
             try:
-                command = [app]
-                if sys.platform == "darwin" and app.endswith(".app"):
-                    command = ["open", "-a", app, "--args"]
-                elif app.endswith(".py") and not getattr(sys, "frozen", False):
-                    command = [sys.executable, app]
+                command = self._workmods_command(app)
                 subprocess.Popen([*command, "--game", meta["game_id"]], shell=False)
             except OSError as exc:
                 self.config.pop("workmods_app", None)
@@ -1102,6 +1146,9 @@ class LauncherWindow(QMainWindow):
         self._refresh_game_pages()
 
     def play_by_key(self, key, operation_id=None):
+        if self._profile_change:
+            self.notify(L.t("mods.profile"))
+            return
         if self._extract_pending:
             QMessageBox.information(self, L.t("menu.play"), L.t("launch.extract_busy"))
             return

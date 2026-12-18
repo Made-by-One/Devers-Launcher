@@ -1,4 +1,6 @@
 {
+    "mods.profile": "Aplicar perfil de mods",
+    "mods.error": "No se pudo aplicar. Comprueba Workmods y cierra el juego.",
     "mods.open": "Abrir Workmods",
     "mods.select": "Elegir la aplicación Workmods",
     "mods.unlink": "Desconectar Workmods",

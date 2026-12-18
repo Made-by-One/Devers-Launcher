@@ -225,7 +225,7 @@ class QtConnectBackend(QObject):
                 self._seen.pop(identity, None)
                 return ConnectAPI.error(409, "stop_failed")
             return result
-        if w._extract_pending or w.active_game_key:
+        if w._extract_pending or w.active_game_key or getattr(w, "_profile_change", None):
             return ConnectAPI.error(409, "launcher_busy")
         result = (202, {"operation_id": uuid.uuid4().hex})
         self._seen[identity] = (action, target, result)
