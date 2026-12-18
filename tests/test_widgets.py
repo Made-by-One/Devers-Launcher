@@ -191,3 +191,32 @@ class IntegrationWidgetTests(unittest.TestCase):
         self.assertFalse(page._render_catalog({"products": {}}))
         self.assertEqual(page.projects.count(), 4)
         page.close()
+
+
+class ModsDashboardTests(unittest.TestCase):
+    def test_select_linked_profile_and_return_to_empty(self):
+        from unittest.mock import patch
+        from devers.pages.mods import ModsPage
+        app = QApplication.instance() or QApplication([])
+        page = ModsPage()
+        self.assertTrue(page.selector.isHidden())
+        games = {"old": {"name": "Legacy"}, "demo": {
+            "game_id": "demo", "name": "Demo", "workmods": True, "installation_id": "one"}}
+        page.render(games, {})
+        self.assertEqual(page.selector.count(), 1)
+        self.assertTrue(page.apply.isHidden())
+        calls = []
+        page.open_requested.connect(lambda key, unlink: calls.append((key, unlink)))
+        page.open.click()
+        self.assertEqual(calls, [("demo", False)])
+        with patch("devers.ecosystem.mods", return_value={"profile": "Night", "enabled_count": 2,
+                                                         "profiles": ["Night", "Day"]}):
+            page.render(games, {"workmods_links": {"one": "demo"}})
+            self.assertEqual(page.enabled.value.text(), "2")
+            self.assertFalse(page.apply.isHidden())
+            page.unlink.click()
+            self.assertEqual(calls[-1], ("demo", True))
+        page.render({}, {})
+        self.assertTrue(page.play.isHidden())
+        self.assertEqual(page.profile.value.text(), "—")
+        page.close()

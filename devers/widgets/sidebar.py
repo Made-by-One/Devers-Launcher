@@ -160,6 +160,7 @@ class CollapsibleSidebar(QFrame):
         self.btn_home = self._make_nav("home", L.t("sidebar.home"), "home")
         self.btn_library = self._make_nav("library", L.t("sidebar.library"), "library")
         self.btn_fav = self._make_nav("star", L.t("sidebar.favorites"), "favorites")
+        self.btn_mods = self._make_nav("folder", L.t("sidebar.mods"), "mods")
         self.btn_studio = self._make_nav("logo", L.t("sidebar.studio"), "studio")
         self.btn_web = self._make_nav("web", L.t("sidebar.web"), "web")
         self.btn_connect = self._make_nav("devices", L.t("sidebar.connect"), "connect")

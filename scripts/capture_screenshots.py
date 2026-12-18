@@ -69,6 +69,8 @@ def main():
              patch("devers.window.load_json", side_effect=[cfg, {}, {}, stats]):
             window = LauncherWindow()
         window.resize(1440, 900)
+        manifests["demo-1"].update(game_id="orbital-drift", installation_id="local-1",
+                                   game_version="2.0", workmods=True)
         window.manifests = manifests
         window.library_page.render(manifests)
         window._render_favorites()
@@ -90,6 +92,7 @@ def main():
         capture("home", "home.png")
         capture("library", "library.png")
         capture("favorites", "favorites.png")
+        capture("mods", "mods.png")
         window.resize(1060, 700)
         capture("library", "library-compact.png")
         window.resize(1440, 900)

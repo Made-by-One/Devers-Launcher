@@ -578,7 +578,7 @@ class HomePage(Page):
         self.see_all_btn.setFixedHeight(26)
         self.see_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.see_all_btn.clicked.connect(self.see_all_requested)
-        self.see_all_btn.setVisible(False)
+        self.see_all_btn.setVisible(True)
         recent_head.addWidget(self.see_all_btn)
         recent_col.addLayout(recent_head)
 

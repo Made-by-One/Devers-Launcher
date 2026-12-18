@@ -37,6 +37,7 @@ from .pages.home import HomePage
 from .pages.connect import ConnectPage
 from .pages.library import LibraryPage
 from .pages.studio import StudioPage
+from .pages.mods import ModsPage
 from .paths import (APP_ICON, BASE_DIR, CACHE_DIR, CACHE_PATH, CONFIG_PATH,
                     DEFAULT_CONFIG, GAMES_DIR, GITHUB_PROFILE,
                     GITHUB_RELEASES_PAGE, LIBRARY_PATH, STATS_PATH,
@@ -234,6 +235,13 @@ class LauncherWindow(QMainWindow):
         self.fav_page.context_requested.connect(self.show_context_menu)
         self.fav_page.favorite_toggled.connect(self.toggle_favorite)
 
+        self.mods_page = ModsPage()
+        self.mods_page.open_requested.connect(self._open_workmods)
+        self.mods_page.profile_requested.connect(self._choose_profile)
+        self.mods_page.details_requested.connect(self.open_game_info)
+        self.mods_page.play_requested.connect(self.play_by_key)
+        self.mods_page.studio_requested.connect(lambda: self.sidebar.switch("studio"))
+        self.mods_page.add_requested.connect(self.open_add_games)
         self.studio_page = StudioPage()
         self.connect_page = ConnectPage(self)
         self.connect_page.configure_requested.connect(self.open_connect)
@@ -241,6 +249,7 @@ class LauncherWindow(QMainWindow):
         self.page_stack.addWidget(self.home_page)
         self.page_stack.addWidget(self.library_page)
         self.page_stack.addWidget(self.fav_page)
+        self.page_stack.addWidget(self.mods_page)
         self.page_stack.addWidget(self.studio_page)
         self.page_stack.addWidget(self.connect_page)
 
@@ -340,6 +349,8 @@ class LauncherWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+1"), self, activated=lambda: self.sidebar.switch("home"))
         QShortcut(QKeySequence("Ctrl+2"), self, activated=lambda: self.sidebar.switch("library"))
         QShortcut(QKeySequence("Ctrl+3"), self, activated=lambda: self.sidebar.switch("favorites"))
+        QShortcut(QKeySequence("Ctrl+7"), self, activated=lambda: self.sidebar.switch("mods"))
+        QShortcut(QKeySequence("Ctrl+6"), self, activated=lambda: self.sidebar.switch("connect"))
         QShortcut(QKeySequence("Ctrl+4"), self, activated=lambda: self.sidebar.switch("studio"))
         QShortcut(QKeySequence("Ctrl+5"), self, activated=lambda: self.open_web())
         QShortcut(QKeySequence("Ctrl+K"), self, activated=self.open_command_palette)
@@ -371,6 +382,10 @@ class LauncherWindow(QMainWindow):
              "category": navigate, "callback": lambda: self.sidebar.switch("library")},
             {"title": L.t("sidebar.favorites"), "subtitle": L.t("favorites.empty").split("\n")[0],
              "category": navigate, "callback": lambda: self.sidebar.switch("favorites")},
+            {"title": L.t("sidebar.mods"), "subtitle": "Devers Workmods",
+             "category": navigate, "callback": lambda: self.sidebar.switch("mods")},
+            {"title": L.t("sidebar.connect"), "subtitle": L.t("connect.open_setup"),
+             "category": navigate, "callback": lambda: self.sidebar.switch("connect")},
             {"title": L.t("sidebar.studio"), "subtitle": L.t("studio.eyebrow"),
              "category": navigate, "callback": lambda: self.sidebar.switch("studio")},
             {"title": L.t("sidebar.web"), "subtitle": L.t("web.url_placeholder"),
@@ -521,12 +536,13 @@ class LauncherWindow(QMainWindow):
         if key == "web" and self.web_page is None:
             self.open_web()
             return
-        order = {"home": 0, "library": 1, "favorites": 2, "studio": 3, "connect": 4, "web": 5}
-        pages = {"home": self.home_page, "library": self.library_page,
+        if key == "mods":
+            self.mods_page.render(self.manifests, self.config)
+        pages = {"mods": self.mods_page, "home": self.home_page, "library": self.library_page,
                  "favorites": self.fav_page, "studio": self.studio_page,
                  "web": self.web_page, "connect": self.connect_page}
         target = pages.get(key)
-        if not target or key not in order:
+        if target is None:
             return
         if key != "web":
             self._set_web_active(False)
@@ -666,7 +682,7 @@ class LauncherWindow(QMainWindow):
 
     def _back_from_game(self, _key=None):
         target = self._game_return_page
-        if target not in ("home", "library", "favorites", "studio", "web", "connect"):
+        if target not in ("home", "library", "favorites", "studio", "web", "connect", "mods"):
             target = "library"
         self.sidebar.switch(target)
 
@@ -720,6 +736,8 @@ class LauncherWindow(QMainWindow):
             self._set_game_tab_active(False)
 
     def _refresh_game_pages(self):
+        if self.current_page == "mods":
+            self.mods_page.render(self.manifests, self.config)
         favorites = set(self.config.get("favorites", []))
         for key in list(self.game_pages):
             meta = self.manifests.get(key)
