@@ -25,6 +25,6 @@ jobs:
       - run: python scripts/capture_screenshots.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Devers-Launcher-1.9-screenshots
+          name: Devers-Launcher-2.0.0-screenshots
           path: docs/screenshots/*.png
           if-no-files-found: error

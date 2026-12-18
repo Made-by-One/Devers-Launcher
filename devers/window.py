@@ -11,6 +11,9 @@ import time
 import tempfile
 import webbrowser
 import zipfile
+import uuid
+from . import ecosystem
+from .game_lock import acquire
 from pathlib import Path
 
 from PyQt6.QtCore import (QEasingCurve, QParallelAnimationGroup, QPoint,
@@ -34,6 +37,7 @@ from .pages.home import HomePage
 from .pages.connect import ConnectPage
 from .pages.library import LibraryPage
 from .pages.studio import StudioPage
+from .pages.mods import ModsPage
 from .paths import (APP_ICON, BASE_DIR, CACHE_DIR, CACHE_PATH, CONFIG_PATH,
                     DEFAULT_CONFIG, GAMES_DIR, GITHUB_PROFILE,
                     GITHUB_RELEASES_PAGE, LIBRARY_PATH, STATS_PATH,
@@ -80,6 +84,8 @@ class LauncherWindow(QMainWindow):
         self.stats.setdefault("play_times", {})
         self.stats.setdefault("launch_counts", {})
         self.stats.setdefault("last_played", {})
+        self._profile_change = None
+        self._profile_lock = None
         self.manifests = {}
         self.cover_pool = QThreadPool()
         self.scanner = None
@@ -229,6 +235,13 @@ class LauncherWindow(QMainWindow):
         self.fav_page.context_requested.connect(self.show_context_menu)
         self.fav_page.favorite_toggled.connect(self.toggle_favorite)
 
+        self.mods_page = ModsPage()
+        self.mods_page.open_requested.connect(self._open_workmods)
+        self.mods_page.profile_requested.connect(self._choose_profile)
+        self.mods_page.details_requested.connect(self.open_game_info)
+        self.mods_page.play_requested.connect(self.play_by_key)
+        self.mods_page.studio_requested.connect(lambda: self.sidebar.switch("studio"))
+        self.mods_page.add_requested.connect(self.open_add_games)
         self.studio_page = StudioPage()
         self.connect_page = ConnectPage(self)
         self.connect_page.configure_requested.connect(self.open_connect)
@@ -236,6 +249,7 @@ class LauncherWindow(QMainWindow):
         self.page_stack.addWidget(self.home_page)
         self.page_stack.addWidget(self.library_page)
         self.page_stack.addWidget(self.fav_page)
+        self.page_stack.addWidget(self.mods_page)
         self.page_stack.addWidget(self.studio_page)
         self.page_stack.addWidget(self.connect_page)
 
@@ -335,6 +349,8 @@ class LauncherWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+1"), self, activated=lambda: self.sidebar.switch("home"))
         QShortcut(QKeySequence("Ctrl+2"), self, activated=lambda: self.sidebar.switch("library"))
         QShortcut(QKeySequence("Ctrl+3"), self, activated=lambda: self.sidebar.switch("favorites"))
+        QShortcut(QKeySequence("Ctrl+7"), self, activated=lambda: self.sidebar.switch("mods"))
+        QShortcut(QKeySequence("Ctrl+6"), self, activated=lambda: self.sidebar.switch("connect"))
         QShortcut(QKeySequence("Ctrl+4"), self, activated=lambda: self.sidebar.switch("studio"))
         QShortcut(QKeySequence("Ctrl+5"), self, activated=lambda: self.open_web())
         QShortcut(QKeySequence("Ctrl+K"), self, activated=self.open_command_palette)
@@ -366,6 +382,10 @@ class LauncherWindow(QMainWindow):
              "category": navigate, "callback": lambda: self.sidebar.switch("library")},
             {"title": L.t("sidebar.favorites"), "subtitle": L.t("favorites.empty").split("\n")[0],
              "category": navigate, "callback": lambda: self.sidebar.switch("favorites")},
+            {"title": L.t("sidebar.mods"), "subtitle": "Devers Workmods",
+             "category": navigate, "callback": lambda: self.sidebar.switch("mods")},
+            {"title": L.t("sidebar.connect"), "subtitle": L.t("connect.open_setup"),
+             "category": navigate, "callback": lambda: self.sidebar.switch("connect")},
             {"title": L.t("sidebar.studio"), "subtitle": L.t("studio.eyebrow"),
              "category": navigate, "callback": lambda: self.sidebar.switch("studio")},
             {"title": L.t("sidebar.web"), "subtitle": L.t("web.url_placeholder"),
@@ -516,12 +536,13 @@ class LauncherWindow(QMainWindow):
         if key == "web" and self.web_page is None:
             self.open_web()
             return
-        order = {"home": 0, "library": 1, "favorites": 2, "studio": 3, "connect": 4, "web": 5}
-        pages = {"home": self.home_page, "library": self.library_page,
+        if key == "mods":
+            self.mods_page.render(self.manifests, self.config)
+        pages = {"mods": self.mods_page, "home": self.home_page, "library": self.library_page,
                  "favorites": self.fav_page, "studio": self.studio_page,
                  "web": self.web_page, "connect": self.connect_page}
         target = pages.get(key)
-        if not target or key not in order:
+        if target is None:
             return
         if key != "web":
             self._set_web_active(False)
@@ -602,6 +623,8 @@ class LauncherWindow(QMainWindow):
             is_favorite=key in favorites,
             parent=self.page_stack,
         )
+        page.workmods_requested.connect(self._open_workmods)
+        page.profile_requested.connect(self._choose_profile)
         page.play_requested.connect(self.play_by_key)
         page.stop_requested.connect(self.stop_game)
         page.favorite_toggled.connect(self.toggle_favorite)
@@ -659,7 +682,7 @@ class LauncherWindow(QMainWindow):
 
     def _back_from_game(self, _key=None):
         target = self._game_return_page
-        if target not in ("home", "library", "favorites", "studio", "web", "connect"):
+        if target not in ("home", "library", "favorites", "studio", "web", "connect", "mods"):
             target = "library"
         self.sidebar.switch(target)
 
@@ -713,6 +736,8 @@ class LauncherWindow(QMainWindow):
             self._set_game_tab_active(False)
 
     def _refresh_game_pages(self):
+        if self.current_page == "mods":
+            self.mods_page.render(self.manifests, self.config)
         favorites = set(self.config.get("favorites", []))
         for key in list(self.game_pages):
             meta = self.manifests.get(key)
@@ -722,6 +747,7 @@ class LauncherWindow(QMainWindow):
             page = self.game_pages.get(key)
             if page is None:
                 continue
+            page.config = self.config
             page.update_meta(meta, key in favorites)
             page.update_stats(
                 play_time=self.stats.get("play_times", {}).get(key),
@@ -877,6 +903,8 @@ class LauncherWindow(QMainWindow):
             self._scan_pending = False
             self.scan_library()
             return
+        if ecosystem.assign_installations(manifests, self.config):
+            self._save_config()
         self.manifests = manifests
         cache_to_save = {}
         for key, meta in manifests.items():
@@ -1059,7 +1087,86 @@ class LauncherWindow(QMainWindow):
             ".lnk": "shortcut", ".url": "shortcut",
         }.get(ext, "dvp")
 
-    def play_by_key(self, key):
+    @staticmethod
+    def _workmods_command(app):
+        if sys.platform == "darwin" and app.endswith(".app"):
+            return ["open", "-n", "-W", "-a", app, "--args"]
+        if app.endswith(".py") and not getattr(sys, "frozen", False):
+            return [sys.executable, app]
+        return [app]
+
+    def _choose_profile(self, key):
+        meta = self.manifests.get(key, {})
+        info = ecosystem.mods(meta, self.config)
+        names = ecosystem.profiles(info)
+        app = self.config.get("workmods_app")
+        if not names or not app or self._profile_change:
+            return
+        if key == self.active_game_key:
+            QMessageBox.information(self, "Workmods", L.t("launch.already_running"))
+            return
+        current = names.index(info["profile"]) if info["profile"] in names else 0
+        name, ok = QInputDialog.getItem(self, "Workmods", L.t("mods.profile"), names, current, False)
+        if not ok or not name or key == self.active_game_key or self._profile_change:
+            return
+        try:
+            self._profile_change = subprocess.Popen(
+                [*self._workmods_command(app), "--apply-profile", meta["game_id"], name],
+                shell=False)
+        except OSError as exc:
+            QMessageBox.warning(self, "Workmods", str(exc))
+            return
+        self._watch_profile(key, name)
+
+    def _watch_profile(self, key, name):
+        if self._shutting_down:
+            return
+        code = self._profile_change.poll()
+        if code is None:
+            QTimer.singleShot(200, lambda: self._watch_profile(key, name))
+            return
+        self._profile_change = None
+        self._refresh_game_pages()
+        if code:
+            QMessageBox.warning(self, "Workmods", L.t("mods.error"))
+        else:
+            self.notify("Workmods · " + name, "success")
+
+    def _open_workmods(self, key, unlink=False):
+        meta = self.manifests.get(key, {})
+        if not meta.get("workmods") or not meta.get("installation_id"):
+            return
+        if key == self.active_game_key:
+            QMessageBox.information(self, "Workmods", L.t("launch.already_running"))
+            return
+        links = self.config.setdefault("workmods_links", {})
+        if unlink:
+            links.pop(meta["installation_id"], None)
+            if not links:
+                self.config.pop("workmods_app", None)
+        else:
+            app = self.config.get("workmods_app", "")
+            if not app or not os.path.exists(app):
+                app, _ = QFileDialog.getOpenFileName(self, L.t("mods.select"))
+                if not app:
+                    return
+            try:
+                command = self._workmods_command(app)
+                subprocess.Popen([*command, "--game", meta["game_id"]], shell=False)
+            except OSError as exc:
+                self.config.pop("workmods_app", None)
+                self._save_config()
+                QMessageBox.warning(self, "Workmods", str(exc))
+                return
+            links[meta["installation_id"]] = meta["game_id"]
+            self.config["workmods_app"] = app
+        self._save_config()
+        self._refresh_game_pages()
+
+    def play_by_key(self, key, operation_id=None):
+        if self._profile_change:
+            self.notify(L.t("mods.profile"))
+            return
         if self._extract_pending:
             QMessageBox.information(self, L.t("menu.play"), L.t("launch.extract_busy"))
             return
@@ -1078,6 +1185,7 @@ class LauncherWindow(QMainWindow):
                                  L.t("launch.corrupted", error=meta["error"]))
             return
 
+        self._connect_operation_id = operation_id or uuid.uuid4().hex
         game_type = meta.get("type") or self._guess_type(meta)
         name = meta.get("name", "game")
 
@@ -1136,7 +1244,6 @@ class LauncherWindow(QMainWindow):
         self.fav_page.set_card_progress(key, True, 0)
         self.library_page.status.setText(L.t("launch.extracting", name=name))
 
-        self._connect_operation_id = __import__("uuid").uuid4().hex
         self._connect_transfer_bytes = (0, 0)
         self._extract_pending = True
         self.transfer_panel.begin(name)
@@ -1167,8 +1274,11 @@ class LauncherWindow(QMainWindow):
                                  shell=False, creationflags=flags)
                 names = game_exe_names(cwd) if cwd else []
             else:
+                if ecosystem.linked(meta, self.config):
+                    self._profile_lock = acquire(meta["game_id"])
                 process = subprocess.Popen(
-                    launch_command(exe_path), cwd=cwd, shell=False, creationflags=flags)
+                    launch_command(exe_path), cwd=cwd, shell=False, creationflags=flags,
+                    env=ecosystem.launch_env(meta, self.config))
                 names = [os.path.basename(exe_path).lower()]
                 extra = game_exe_names(cwd) if cwd else []
                 names.extend(n for n in extra if n not in names)
@@ -1182,6 +1292,10 @@ class LauncherWindow(QMainWindow):
                                                  pid=pid_text))
             log.info(f"Запуск: {name} (PID {pid_text})")
         except Exception as e:
+            if self._profile_lock and not self.game_start_time:
+                self._profile_lock.close()
+                self._profile_lock = None
+            self._record_connect_event(key, "failed")
             log.exception("Ошибка запуска")
             QMessageBox.critical(self, L.t("launch.start_error"), str(e))
 
@@ -1221,7 +1335,9 @@ class LauncherWindow(QMainWindow):
 
     def _on_extracted(self, path, ok, err, meta):
         events = getattr(self, "_connect_events", [])
-        events.append({"id": getattr(self, "_connect_operation_id", __import__("uuid").uuid4().hex),
+        events.append({"id": self._connect_operation_id,
+                       "operation_id": self._connect_operation_id,
+                       "stage": "extract",
                        "title": str(meta.get("name", "Game")),
                        "state": "completed" if ok else "cancelled" if err == "cancelled" else "failed"})
         self._connect_events = events[-100:]
@@ -1306,6 +1422,7 @@ class LauncherWindow(QMainWindow):
         events = getattr(self, "_connect_events", [])
         events.append({
             "id": __import__("uuid").uuid4().hex,
+            "operation_id": getattr(self, "_connect_operation_id", ""),
             "title": str(meta.get("name", key))[:160],
             "state": state,
             "timestamp": int(time.time()),
@@ -1531,6 +1648,9 @@ class LauncherWindow(QMainWindow):
                     self.library_page.status.setText(L.t("launch.cleaned"))
             except Exception as e:
                 log.warning(f"Не удалось очистить: {e}")
+        if self._profile_lock:
+            self._profile_lock.close()
+            self._profile_lock = None
         self.temp_dir = None
         self.active_process = None
         self.active_game_key = None

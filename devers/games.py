@@ -10,6 +10,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
+from .ecosystem import identity
 from .platform_launch import is_native_candidate
 from .archive import extract_package, ExtractionCancelled
 from .covers import _cover_cache_file, store_cover_bytes
@@ -154,7 +155,9 @@ class ManifestScanner(QThread):
                     except Exception as e:
                         entry["error"] = f"Bad manifest: {e}"
 
-                if manifest:
+                if isinstance(manifest, dict) and manifest:
+                    if entry["type"] == "dvp":
+                        entry.update(identity(manifest))
                     entry["name"] = manifest.get("name", entry["name"])
                     entry["created"] = manifest.get("created", "")
                     exe_name = manifest.get("exe", "") or ""
@@ -237,13 +240,13 @@ class ManifestScanner(QThread):
             cached = self.cache.get(f, {})
             cached_cover_ok = (not cached.get("cover_path")
                                or os.path.exists(cached.get("cover_path", "")))
-            if (cached.get("mtime") == mtime and cached.get("size") == size
+            if (cached.get("scanner_version") == 2 and cached.get("mtime") == mtime and cached.get("size") == size
                     and cached.get("type") == game_type and cached_cover_ok):
                 manifests[f] = cached
                 continue
 
             entry = {
-                "mtime": mtime, "size": size, "path": p, "type": game_type,
+                "scanner_version": 2, "mtime": mtime, "size": size, "path": p, "type": game_type,
                 "name": prettify_name(Path(f).stem), "exe": "", "exe_in_archive": "",
                 "created": "", "cover_path": "", "cover_url": "", "error": None,
             }

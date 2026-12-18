@@ -159,3 +159,64 @@ class WidgetTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IntegrationWidgetTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_profile_control_only_for_linked_games(self):
+        from unittest.mock import patch
+        meta = {"name": "Demo", "type": "dvp", "workmods": True, "game_id": "mbo-demo",
+                "installation_id": "copy", "game_version": "0.1.0"}
+        config = {"workmods_links": {"copy": "mbo-demo"}}
+        with patch("devers.ecosystem.mods", return_value={"enabled_count": 1,
+                   "profile": "Demo", "profiles": ["Demo", "Clean"]}):
+            page = GameDetailPage("demo", meta, config, {})
+            actions = []
+            page.profile_requested.connect(actions.append)
+            self.assertFalse(page.profile_btn.isHidden())
+            page.profile_btn.click()
+            self.assertEqual(actions, ["demo"])
+            page.update_meta({"name": "Old", "type": "dvp"})
+            self.assertTrue(page.profile_btn.isHidden())
+            self.assertTrue(page.mods_btn.isHidden())
+            page.close()
+
+    def test_studio_offline_catalog(self):
+        from devers.pages.studio import StudioPage
+        page = StudioPage()
+        self.assertEqual(page.projects.count(), 4)
+        self.assertFalse(page._render_catalog({"products": {}}))
+        self.assertEqual(page.projects.count(), 4)
+        page.close()
+
+
+class ModsDashboardTests(unittest.TestCase):
+    def test_select_linked_profile_and_return_to_empty(self):
+        from unittest.mock import patch
+        from devers.pages.mods import ModsPage
+        app = QApplication.instance() or QApplication([])
+        page = ModsPage()
+        self.assertTrue(page.selector.isHidden())
+        games = {"old": {"name": "Legacy"}, "demo": {
+            "game_id": "demo", "name": "Demo", "workmods": True, "installation_id": "one"}}
+        page.render(games, {})
+        self.assertEqual(page.selector.count(), 1)
+        self.assertTrue(page.apply.isHidden())
+        calls = []
+        page.open_requested.connect(lambda key, unlink: calls.append((key, unlink)))
+        page.open.click()
+        self.assertEqual(calls, [("demo", False)])
+        with patch("devers.ecosystem.mods", return_value={"profile": "Night", "enabled_count": 2,
+                                                         "profiles": ["Night", "Day"]}):
+            page.render(games, {"workmods_links": {"one": "demo"}})
+            self.assertEqual(page.enabled.value.text(), "2")
+            self.assertFalse(page.apply.isHidden())
+            page.unlink.click()
+            self.assertEqual(calls[-1], ("demo", True))
+        page.render({}, {})
+        self.assertTrue(page.play.isHidden())
+        self.assertEqual(page.profile.value.text(), "—")
+        page.close()

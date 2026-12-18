@@ -1,9 +1,9 @@
-name: Devers Launcher 1.9 builds
+name: Devers Launcher 2.0.0 builds
 on:
   workflow_dispatch:
     inputs:
-      publish_1_9:
-        description: Publish v1.9 after all platform builds, tests and screenshots pass
+      publish_2_0_0:
+        description: Publish v2.0.0 after all platform builds, tests and screenshots pass
         type: boolean
         default: false
   push:
@@ -35,7 +35,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           python -m PyInstaller --noconfirm --clean --collect-data certifi --windowed --onedir --name "Devers Launcher" --icon data/icon/app.ico --add-data "data/icon;data/icon" --add-data "data/localization;data/localization" "Devers Launcher.py"
-          Compress-Archive -Path "dist/Devers Launcher/*" -DestinationPath "Devers-Launcher-1.9-windows.zip"
+          Compress-Archive -Path "dist/Devers Launcher/*" -DestinationPath "Devers-Launcher-2.0.0-windows.zip"
           if (!(Test-Path "dist/Devers Launcher/_internal/python312.dll")) { throw "PyInstaller onedir runtime is missing _internal/python312.dll" }
           if (!(Test-Path "dist/Devers Launcher/Devers Launcher.exe")) { throw "Launcher executable missing from onedir package" }
       - name: Smoke-test Windows bundled runtime
@@ -52,19 +52,19 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           python -m PyInstaller --noconfirm --clean --collect-data certifi --windowed --onedir --name "Devers Launcher" --add-data "data/icon:data/icon" --add-data "data/localization:data/localization" "Devers Launcher.py"
-          tar -czf Devers-Launcher-1.9-linux.tar.gz -C dist "Devers Launcher"
+          tar -czf Devers-Launcher-2.0.0-linux.tar.gz -C dist "Devers Launcher"
       - name: Build macOS package
         if: runner.os == 'macOS'
         run: |
           python -m PyInstaller --noconfirm --clean --collect-data certifi --windowed --onedir --name "Devers Launcher" --add-data "data/icon:data/icon" --add-data "data/localization:data/localization" "Devers Launcher.py"
-          ditto -c -k --sequesterRsrc --keepParent "dist/Devers Launcher.app" Devers-Launcher-1.9-macos.zip
+          ditto -c -k --sequesterRsrc --keepParent "dist/Devers Launcher.app" Devers-Launcher-2.0.0-macos.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Devers-Launcher-1.9-${{ matrix.platform }}
+          name: Devers-Launcher-2.0.0-${{ matrix.platform }}
           path: |
-            Devers-Launcher-1.9-windows.zip
-            Devers-Launcher-1.9-*.tar.gz
-            Devers-Launcher-1.9-*.zip
+            Devers-Launcher-2.0.0-windows.zip
+            Devers-Launcher-2.0.0-*.tar.gz
+            Devers-Launcher-2.0.0-*.zip
           if-no-files-found: error
 
   verify:
@@ -100,12 +100,12 @@ jobs:
       - run: python scripts/capture_screenshots.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Devers-Launcher-1.9-interface-preview
+          name: Devers-Launcher-2.0.0-interface-preview
           path: docs/screenshots/*.png
           if-no-files-found: error
 
   release:
-    if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.publish_1_9) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release 1.9]')))
+    if: github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && inputs.publish_2_0_0) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[release 2.0.0]')))
     needs: [build, verify, screenshots]
     runs-on: ubuntu-latest
     permissions:
@@ -114,23 +114,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
-          pattern: Devers-Launcher-1.9-*
+          pattern: Devers-Launcher-2.0.0-*
           merge-multiple: true
-      - name: Publish version 1.9
+      - name: Publish version 2.0.0
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          windows="$(find release-assets -type f -name 'Devers-Launcher-1.9-windows.zip' -print -quit)"
-          linux="$(find release-assets -type f -name 'Devers-Launcher-1.9-linux.tar.gz' -print -quit)"
-          mac="$(find release-assets -type f -name 'Devers-Launcher-1.9-macos.zip' -print -quit)"
+          windows="$(find release-assets -type f -name 'Devers-Launcher-2.0.0-windows.zip' -print -quit)"
+          linux="$(find release-assets -type f -name 'Devers-Launcher-2.0.0-linux.tar.gz' -print -quit)"
+          mac="$(find release-assets -type f -name 'Devers-Launcher-2.0.0-macos.zip' -print -quit)"
           test -n "$windows" && test -n "$linux" && test -n "$mac"
           mkdir -p publish
           cp "$windows" "$linux" "$mac" publish/
           (cd publish && sha256sum * > SHA256SUMS.txt)
-          if gh release view v1.9 >/dev/null 2>&1; then
-            echo "::error::v1.9 already exists; refusing to overwrite a published release"
+          if gh release view v2.0.0 >/dev/null 2>&1; then
+            echo "::error::v2.0.0 already exists; refusing to overwrite a published release"
             exit 1
           fi
-          gh release create v1.9 publish/* --target "${GITHUB_SHA}" --title "Devers Launcher 1.9" --notes "Devers Launcher 1.9. Windows ships as an onedir ZIP to keep the Python runtime alongside the executable and avoid one-file temporary extraction failures. Linux and macOS packages included. SHA-256 checksums included. macOS build is unsigned and not notarized."
+          gh release create v2.0.0 publish/* --target "${GITHUB_SHA}" --title "Devers Launcher 2.0.0" --notes "Devers Launcher 2.0.0. Open the Mods dashboard with Ctrl+7, connect Workmods to supported DVP games and select a profile before playing. Ctrl+6 opens Connect. The Studio catalog tracks all four apps. Windows ships as an onedir ZIP to keep the Python runtime alongside the executable and avoid one-file temporary extraction failures. Linux and macOS packages included. SHA-256 checksums included. macOS build is unsigned and not notarized."

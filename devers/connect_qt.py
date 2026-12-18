@@ -1,4 +1,5 @@
 """Qt bridge for Connect. Instantiate on the GUI thread only."""
+from .ecosystem import public_fields
 import hashlib
 import base64
 import threading
@@ -10,7 +11,7 @@ from PyQt6.QtWidgets import QMessageBox
 
 
 class QtConnectBackend(QObject):
-    capabilities = ("games", "launch", "stop", "favorites", "operations", "cancel")
+    capabilities = ("games", "launch", "stop", "favorites", "operations", "cancel", "mods.read", "catalog.identity")
     _dispatch = pyqtSignal(object)
     _approval = pyqtSignal(str, str)
 
@@ -78,6 +79,7 @@ class QtConnectBackend(QObject):
         counts = w.stats.get("launch_counts", {})
         last_played = w.stats.get("last_played", {})
         return [{
+            **public_fields(meta, w.config),
             "id": self._id(key),
             "title": str(meta.get("name", "Game")),
             "favorite": key in favorites,
@@ -223,12 +225,12 @@ class QtConnectBackend(QObject):
                 self._seen.pop(identity, None)
                 return ConnectAPI.error(409, "stop_failed")
             return result
-        if w._extract_pending or w.active_game_key:
+        if w._extract_pending or w.active_game_key or getattr(w, "_profile_change", None):
             return ConnectAPI.error(409, "launcher_busy")
         result = (202, {"operation_id": uuid.uuid4().hex})
         self._seen[identity] = (action, target, result)
         if len(self._seen) > 1024:
             self._seen.popitem(last=False)
         # Existing launch path owns validation and process lifecycle.
-        w.play_by_key(game_key)
+        w.play_by_key(game_key, operation_id=result[1]["operation_id"])
         return result

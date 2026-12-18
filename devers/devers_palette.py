@@ -1,0 +1,8 @@
+"""Generated from Made-by-One.github.io/spec/palette.json."""
+BACKGROUND = "#09090B"
+SURFACE = "#101012"
+RAISED = "#141416"
+LINE = "#252529"
+TEXT = "#F4F4F4"
+MUTED = "#A1A1AA"
+ACCENT = "#8B5CF6"

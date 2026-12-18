@@ -3,11 +3,24 @@
 import json
 import logging
 
-from .paths import LOCALIZATION_DIR, VERSION
+from .paths import BUNDLE_DIR, LOCALIZATION_DIR, VERSION
 
 log = logging.getLogger("Devers")
 
 EN_DEFAULT = {
+    "sidebar.mods": "Mods",
+    "mods.enabled": "Enabled mods",
+    "mods.active": "Active profile",
+    "mods.empty": "No compatible games yet",
+    "mods.help": "Add a DVP with Workmods support. Select Open Workmods and choose the installed app to link this game.",
+    "mods.wait": "Open Workmods and refresh this page when your profile is ready.",
+    "mods.ready": "Changes apply the next time you start the game.",
+    "mods.profile": "Apply mod profile",
+    "mods.error": "Could not apply profile. Check Workmods and close the game.",
+    "mods.open": "Open Workmods",
+    "mods.select": "Select the Workmods application",
+    "mods.unlink": "Disconnect Workmods",
+    "mods.version": "Game version",
     "_name": "English",
     "_code": "en",
 
@@ -481,6 +494,17 @@ class LocalizationManager:
         if "en" not in self.available:
             self.available["en"] = "English"
 
+    @staticmethod
+    def _bundled(code):
+        # Older portable installations retain custom JSON files. Fill only missing keys.
+        if BUNDLE_DIR and code in ("en", "ru", "uk", "de", "es", "fr", "pt", "zh"):
+            try:
+                path = BUNDLE_DIR / "data" / "localization" / (code + ".json")
+                return json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
+        return {}
+
     def set_language(self, code):
         if code not in self.available:
             code = "en"
@@ -489,7 +513,7 @@ class LocalizationManager:
         en_path = LOCALIZATION_DIR / "en.json"
         try:
             with open(en_path, "r", encoding="utf-8") as f:
-                self.fallback = {**EN_DEFAULT, **json.load(f)}
+                self.fallback = {**EN_DEFAULT, **self._bundled("en"), **json.load(f)}
         except Exception:
             self.fallback = EN_DEFAULT.copy()
 
@@ -499,7 +523,7 @@ class LocalizationManager:
             path = LOCALIZATION_DIR / f"{code}.json"
             try:
                 with open(path, "r", encoding="utf-8") as f:
-                    self.strings = json.load(f)
+                    self.strings = {**self._bundled(code), **json.load(f)}
             except Exception as e:
                 log.warning(f"Не удалось загрузить {path}: {e}")
                 self.strings = {}
