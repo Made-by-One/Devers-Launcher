@@ -20,7 +20,7 @@ jobs:
             platform: windows
           - os: ubuntu-latest
             platform: linux
-          - os: macos-15
+          - os: macos-15-intel
             platform: macos
     runs-on: ${{ matrix.os }}
     steps:
@@ -71,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-15]
+        os: [windows-latest, ubuntu-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     env:
       QT_QPA_PLATFORM: offscreen
@@ -133,4 +133,4 @@ jobs:
             echo "::error::v2.0.0 already exists; refusing to overwrite a published release"
             exit 1
           fi
-          gh release create v2.0.0 publish/* --target "${GITHUB_SHA}" --title "Devers Launcher 2.0.0" --notes "Devers Launcher 2.0.0. Open the Mods dashboard with Ctrl+7, connect Workmods to supported DVP games and select a profile before playing. Ctrl+6 opens Connect. The Studio catalog tracks all four apps. Windows ships as an onedir ZIP to keep the Python runtime alongside the executable and avoid one-file temporary extraction failures. Linux and macOS packages included. SHA-256 checksums included. macOS build is unsigned and not notarized."
+          gh release create v2.0.0 publish/* --target "${GITHUB_SHA}" --title "Devers Launcher 2.0.0" --notes "Devers Launcher 2.0.0. Open the Mods dashboard with Ctrl+7, connect Workmods to supported DVP games and select a profile before playing. Ctrl+6 opens Connect. The Studio catalog tracks all four apps. Windows ships as an onedir ZIP to keep the Python runtime alongside the executable and avoid one-file temporary extraction failures. Linux and macOS packages included. SHA-256 checksums included. macOS build targets Intel x86_64 (Apple Silicon requires Rosetta), is unsigned and not notarized."
