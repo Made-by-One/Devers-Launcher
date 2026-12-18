@@ -20,7 +20,7 @@ jobs:
             platform: windows
           - os: ubuntu-latest
             platform: linux
-          - os: macos-latest
+          - os: macos-15
             platform: macos
     runs-on: ${{ matrix.os }}
     steps:
@@ -71,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [windows-latest, ubuntu-latest, macos-15]
     runs-on: ${{ matrix.os }}
     env:
       QT_QPA_PLATFORM: offscreen
