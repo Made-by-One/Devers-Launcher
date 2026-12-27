@@ -10,6 +10,14 @@ Eine lokale Spielebibliothek für Windows, Linux und macOS mit optionaler Mod-Ve
 
 Windows / Linux / macOS · [Download](https://github.com/Made-by-One/Devers-Launcher/releases/latest) · [Website öffnen](https://made-by-one.github.io/)
 
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Devers Launcher" width="960">
+</p>
+
+**[Versionshinweise · 2.0.1](docs/release-2.0.1.md)**
+
+Auf der Startseite kannst du weiterspielen und die Spielzeit prüfen. Wähle ein zuletzt gespieltes Spiel mit Tab aus und öffne es mit der Eingabetaste.
+
 ## Funktionen
 
 - Lokale Spiele, Steam-Import, DVP/ZIP-Archive und ausführbare Dateien.

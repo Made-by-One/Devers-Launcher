@@ -1,4 +1,4 @@
-"""Sharp game cards, cover images and loading skeletons."""
+"""Responsive game cards, cover images and loading skeletons."""
 
 import os
 
@@ -48,7 +48,10 @@ def badge_style(kind: str) -> str:
 
 
 class CoverImage(QLabel):
-    """Scales a source pixmap to cover the label with hard (square) edges."""
+    """Fit library artwork or fill a wide recent-game preview."""
+
+    fill_landscape = False
+    extend_background = False
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -72,6 +75,11 @@ class CoverImage(QLabel):
         w, h = self.width(), self.height()
         if w <= 0 or h <= 0:
             return
+        if self.fill_landscape and self._source_pixmap.width() > self._source_pixmap.height():
+            image = self._source_pixmap.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                                                Qt.TransformationMode.SmoothTransformation)
+            super().setPixmap(image.copy((image.width()-w)//2, (image.height()-h)//2, w, h))
+            return
         # Preserve the complete artwork in both compact and regular cards.
         # KeepAspectRatio avoids cropping landscape Steam headers and portrait
         # library covers when they share the same responsive card component.
@@ -80,6 +88,17 @@ class CoverImage(QLabel):
             Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.SmoothTransformation,
         )
+        # Extend the artwork colours into the letterbox without cropping titles.
+        if self.extend_background and (scaled.width() < w or scaled.height() < h):
+            backdrop = self._source_pixmap.scaled(6, 6, Qt.AspectRatioMode.IgnoreAspectRatio,
+                                                   Qt.TransformationMode.SmoothTransformation)
+            canvas = backdrop.scaled(w, h, Qt.AspectRatioMode.IgnoreAspectRatio,
+                                     Qt.TransformationMode.SmoothTransformation)
+            painter = QPainter(canvas)
+            painter.fillRect(canvas.rect(), QColor(9, 9, 12, 118))
+            painter.drawPixmap((w-scaled.width())//2, (h-scaled.height())//2, scaled)
+            painter.end()
+            scaled = canvas
         super().setPixmap(scaled)
 
 
@@ -118,6 +137,7 @@ class GameCard(QFrame):
         outer.setSpacing(0)
 
         self.cover = CoverImage()
+        self.cover.extend_background = True
         self.cover.setFixedHeight(self._cover_height)
         self.cover.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.cover.setStyleSheet(
@@ -217,14 +237,14 @@ class GameCard(QFrame):
         info.addLayout(top_row)
 
         self.stats_label = QLabel(self._stats_text())
-        self.stats_label.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 10px; background: transparent;")
+        self.stats_label.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 11px; background: transparent;")
         info.addWidget(self.stats_label)
         self.play_button = QPushButton("▶  " + L.t("menu.play"))
         self.play_button.setFixedHeight(32)
         self.play_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.play_button.setStyleSheet(f"""
             QPushButton {{ background: {SURFACE_3}; color: {WHITE}; border: 1px solid {LINE_STRONG};
-                           font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }}
+                           font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 14px; }}
             QPushButton:hover, QPushButton:focus {{ background: {WHITE}; color: {BLACK}; }}
             QPushButton:disabled {{ color: {TEXT_MUTED}; }}
         """)
@@ -406,6 +426,8 @@ class GameCard(QFrame):
         )
 
     def resizeEvent(self, event):
+        from ..theme import round_card
+        round_card(self)
         super().resizeEvent(event)
         if hasattr(self, "play_overlay"):
             self._center_overlay()
@@ -417,7 +439,7 @@ class GameCard(QFrame):
             self._center_overlay()
             self._set_overlay_visible(True)
             self.stats_label.setStyleSheet(
-                f"color: {TEXT_DIM}; font-size: 10px; background: transparent;")
+                f"color: {TEXT_DIM}; font-size: 11px; background: transparent;")
         self.update()
 
     def leaveEvent(self, event):
@@ -425,7 +447,7 @@ class GameCard(QFrame):
         self._hover = False
         self._set_overlay_visible(False)
         self.stats_label.setStyleSheet(
-            f"color: {TEXT_MUTED}; font-size: 10px; background: transparent;")
+            f"color: {TEXT_MUTED}; font-size: 11px; background: transparent;")
         self.update()
 
     def paintEvent(self, event):
@@ -434,7 +456,7 @@ class GameCard(QFrame):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         color = WHITE if (self.hasFocus() or (self._hover and UI.hover_effects)) else LINE_STRONG
         painter.setPen(QPen(QColor(color), 1))
-        painter.drawRoundedRect(self.rect().adjusted(0, 0, -1, -1), 6, 6)
+        painter.drawRoundedRect(self.rect().adjusted(0, 0, -1, -1), 16, 16)
         painter.end()
 
     def keyPressEvent(self, event):

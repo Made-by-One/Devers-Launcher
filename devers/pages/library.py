@@ -255,11 +255,11 @@ class LibraryPage(Page):
     def _filter_style(self, active):
         color = WHITE if active else TEXT_MUTED
         weight = "800" if active else "600"
-        underline = WHITE if active else "transparent"
+        fill = "#39274F" if active else "transparent"
         return f"""
             QPushButton {{
-                background-color: transparent; color: {color};
-                border: none; border-bottom: 2px solid {underline};
+                background-color: {fill}; color: {color};
+                border: none; border-radius: 14px;
                 padding: 8px 11px; font-size: 10px; font-weight: {weight};
                 letter-spacing: 0px;
             }}

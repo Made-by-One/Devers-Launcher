@@ -1,11 +1,4 @@
-"""Design system: strictly monochrome, sharp-cornered, high-contrast.
-
-Every colour used by the chrome comes from this module, so the whole app stays
-inside a black/white palette.  Game covers are content and keep their colours.
-
-The module also exposes a tiny runtime ``UI`` switch board (grid backdrop,
-hover effects, compact cards) that the settings dialog can flip live.
-"""
+"""Graphite surfaces, soft edges and a violet focus marker."""
 
 from PyQt6.QtCore import QEasingCurve, QPropertyAnimation, QRectF, QTimer, Qt
 from PyQt6.QtGui import (QColor, QLinearGradient, QPainter, QPen, QPalette,
@@ -20,14 +13,14 @@ LINE_SOFT = "#101010"
 LINE_STRONG = "#39393F"
 WHITE = "#FAFAFA"
 TEXT_DIM = "#A6A6A6"
-TEXT_FAINT = "#3C3C3C"
+TEXT_FAINT = "#85858E"
 
 GRID = "#0B0B0B"
 GRID_STRONG = "#111111"
 GRID_ACCENT = "#181818"
 
 # --- metrics ---------------------------------------------------------------
-CARD_RADIUS = 0
+CARD_RADIUS = 16
 SIDEBAR_EXPANDED = 220
 SIDEBAR_COLLAPSED = 64
 CONTENT_MARGIN = 34
@@ -62,22 +55,20 @@ UI = UISettings()
 # --- painting helpers ------------------------------------------------------
 def draw_grid(painter: QPainter, rect, step: int = 56,
               color: str = GRID, strong: str = GRID_STRONG) -> None:
-    """Draws the faint technical grid used behind every page."""
+    """Dot lattice for the optional grid backdrop."""
     painter.save()
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-    x, i = rect.left(), 0
-    while x <= rect.right():
-        painter.setPen(QPen(QColor(strong if i % 4 == 0 else color), 1))
-        painter.drawLine(x, rect.top(), x, rect.bottom())
-        x += step
-        i += 1
-    y, i = rect.top(), 0
-    while y <= rect.bottom():
-        painter.setPen(QPen(QColor(strong if i % 4 == 0 else color), 1))
-        painter.drawLine(rect.left(), y, rect.right(), y)
-        y += step
-        i += 1
+    step //= 2
+    for x in range(rect.left(), rect.right(), step):
+        for y in range(rect.top(), rect.bottom(), step):
+            painter.fillRect(x, y, 2, 2, QColor(255, 255, 255, 12))
     painter.restore()
+
+
+def round_card(widget, radius=CARD_RADIUS):
+    from PyQt6.QtGui import QPainterPath, QRegion
+    path = QPainterPath()
+    path.addRoundedRect(QRectF(widget.rect()), radius, radius)
+    widget.setMask(QRegion(path.toFillPolygon().toPolygon()))
 
 
 def draw_backdrop(painter: QPainter, rect) -> None:
@@ -288,10 +279,10 @@ def app_stylesheet() -> str:
 
         QFrame#Sidebar {{ background-color: {SURFACE}; border-right: 1px solid {LINE}; }}
         QFrame#BottomBar {{ background-color: {SURFACE}; border-top: 1px solid {LINE}; }}
-        QFrame#Hero {{ background-color: {SURFACE_2}; border: 1px solid {LINE}; }}
-        QFrame#StatTile {{ background-color: {SURFACE_2}; border: 1px solid {LINE_STRONG}; }}
-        QFrame#StudioCard {{ background-color: {SURFACE_2}; border: 1px solid {LINE}; }}
-        QFrame#RecentTile {{ background-color: {BLACK}; border: 1px solid {LINE}; }}
+        QFrame#Hero {{ border-radius: 16px; background-color: {SURFACE_2}; border: 1px solid {LINE}; }}
+        QFrame#StatTile {{ border-radius: 16px; background-color: #19191D; border: 1px solid {LINE}; }}
+        QFrame#StudioCard {{ border-radius: 16px; background-color: {SURFACE_2}; border: 1px solid {LINE}; }}
+        QFrame#RecentTile {{ border-radius: 16px; background-color: {BLACK}; border: 1px solid {LINE}; }}
         QFrame#RecentTile:hover {{ border: 1px solid {WHITE}; }}
         QFrame#Hairline {{ background-color: {LINE}; border: none; }}
 
@@ -306,7 +297,7 @@ def app_stylesheet() -> str:
         QLabel#BigNumber {{ color: {WHITE}; font-size: 28px; font-weight: 900; letter-spacing: -1px; }}
         QLabel#StudioWord {{ color: {WHITE}; font-size: 26px; font-weight: 900; letter-spacing: 4px; }}
 
-        QFrame#GameCard {{
+        QFrame#GameCard {{ border-radius: 16px;
             background-color: {SURFACE_2}; border: none;
         }}
 
@@ -366,8 +357,8 @@ def app_stylesheet() -> str:
 
         QPushButton {{
             background-color: {SURFACE_2}; color: {TEXT};
-            border: 1px solid {LINE_STRONG}; border-radius: 6px;
-            padding: 9px 16px; font-size: 10px; font-weight: 700; letter-spacing: 0px;
+            border: 1px solid {LINE_STRONG};
+            border-radius: 17px; padding: 9px 16px; font-size: 11px; font-weight: 700; letter-spacing: 0px;
         }}
         QPushButton:hover {{ border-color: {WHITE}; color: {WHITE}; }}
         QPushButton:pressed {{ background-color: {SURFACE_3}; }}
@@ -379,6 +370,7 @@ def app_stylesheet() -> str:
         }}
         QPushButton#Primary:hover {{ background-color: {BLACK}; color: {WHITE}; }}
         QPushButton#Ghost {{
+            padding: 2px 12px; border-radius: 12px;
             background-color: transparent; color: {TEXT_DIM};
             border: 1px solid {LINE};
         }}
@@ -575,7 +567,7 @@ def primary_button_style() -> str:
         QPushButton {{
             background-color: {WHITE}; color: {BLACK};
             border: 1px solid {WHITE};
-            padding: 9px 16px; font-size: 10px;
+            border-radius: 17px; padding: 9px 16px; font-size: 11px;
             font-weight: 800; letter-spacing: 0px;
         }}
         QPushButton:hover {{ background-color: {BLACK}; color: {WHITE}; }}
@@ -593,7 +585,7 @@ def secondary_button_style() -> str:
         QPushButton {{
             background-color: transparent; color: {TEXT_DIM};
             border: 1px solid {LINE_STRONG};
-            padding: 9px 16px; font-size: 10px;
+            border-radius: 17px; padding: 9px 16px; font-size: 11px;
             font-weight: 700; letter-spacing: 0px;
         }}
         QPushButton:hover {{ color: {WHITE}; border-color: {WHITE}; }}

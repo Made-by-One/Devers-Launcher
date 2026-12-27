@@ -1,9 +1,11 @@
-# Visual architecture — 1.8 development
+# Devers Launcher 2.0.1 interface
 
-First stage: quieter palette, categorized settings, game-focused home, concise cards and navigation. Runtime version is 1.8; publication requires successful tests, builds and captures. Poster grid and detail page redesign remain planned.
+The expanded and collapsed sidebar share a moving violet selection marker. Home puts the current game first, followed by library totals and a keyboard-accessible row of recent games. The library preserves complete covers. Wide recent previews may crop landscape art.
 
-Second stage: portrait-first library cards, larger launch controls, distinct game statistic tiles, larger detail hero and collapsible technical details. Existing signals and game actions preserved. Visual verification still pending.
+| Home | Library |
+| --- | --- |
+| ![Home with a demo library](screenshots/home.png) | ![Game library](screenshots/library.png) |
 
-Third stage: shared aspect-ratio sizing for cards and skeletons, bounded poster widths, adaptive toolbar direction, and a single hover animation completion connection. Release remains gated on validation.
+[Compact library](screenshots/library-compact.png) · [Game details](screenshots/game.png) · [Connect](screenshots/connect.png) · [Settings](screenshots/settings.png)
 
-Fourth stage: empty-state actions, expanded screenshot coverage and release workflow requiring three-platform tests plus successful interface captures.
+Run python scripts/capture_screenshots.py with the project dependencies installed to reproduce these views using the demo library.

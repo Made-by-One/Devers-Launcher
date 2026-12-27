@@ -10,6 +10,14 @@ A local game library for Windows, Linux and macOS, with optional mod management 
 
 Windows / Linux / macOS · [Download](https://github.com/Made-by-One/Devers-Launcher/releases/latest) · [Open website](https://made-by-one.github.io/)
 
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Devers Launcher" width="960">
+</p>
+
+**[Release notes · 2.0.1](docs/release-2.0.1.md)**
+
+Resume your last game, check playtime and open recent games from Home. Use Tab and Enter to open a recent title without the mouse.
+
 ## Features
 
 - Local games, Steam imports, DVP/ZIP archives and executable files.

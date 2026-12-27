@@ -1,8 +1,8 @@
-"""Sharp monochrome navigation rail with a sliding active marker."""
+"""Graphite navigation rail with a sliding active marker."""
 
 from PyQt6.QtCore import (QEasingCurve, QParallelAnimationGroup, QPropertyAnimation,
                           QRectF, QSize, Qt, QTimer, pyqtProperty, pyqtSignal)
-from PyQt6.QtGui import QColor, QPainter
+from PyQt6.QtGui import QColor, QPainter, QLinearGradient, QIcon, QPixmap, QPen
 from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton,
                              QVBoxLayout, QWidget)
 
@@ -78,11 +78,17 @@ class NavRail(QWidget):
         if self.active_key is None:
             return
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-        painter.fillRect(
-            QRectF(0, self._indicator_y + 2, self.width(), self._indicator_h - 4),
-            QColor(WHITE),
-        )
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = QRectF(2, self._indicator_y + 2, self.width() - 4, self._indicator_h - 4)
+        wash = QLinearGradient(0, 0, self.width(), 0)
+        wash.setColorAt(0, QColor("#492B68"))
+        wash.setColorAt(1, QColor("#1C1922"))
+        painter.setBrush(wash)
+        painter.setPen(QColor("#5D407C"))
+        painter.drawRoundedRect(r, 17, 17)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor("#C797FF"))
+        painter.drawRoundedRect(QRectF(0, r.center().y() - 7, 3, 14), 1.5, 1.5)
         painter.end()
 
     def showEvent(self, event):
@@ -133,7 +139,7 @@ class CollapsibleSidebar(QFrame):
         self.symbol_btn.setStyleSheet(f"""
             QPushButton {{
                 background-color: {WHITE}; color: {BLACK};
-                border: none; padding: 0;
+                border: none; border-radius: 10px; padding: 0;
             }}
             QPushButton:hover {{ background-color: #D8D8D8; }}
         """)
@@ -164,6 +170,7 @@ class CollapsibleSidebar(QFrame):
         self.btn_studio = self._make_nav("logo", L.t("sidebar.studio"), "studio")
         self.btn_web = self._make_nav("web", L.t("sidebar.web"), "web")
         self.btn_connect = self._make_nav("devices", L.t("sidebar.connect"), "connect")
+        self.rail.box.insertSpacing(3, 12)
         self.root.addWidget(self.rail)
         self.root.addStretch()
 
@@ -217,6 +224,17 @@ class CollapsibleSidebar(QFrame):
 
     def _nav_icon(self, name, size):
         """Always returns a real icon: missing artwork falls back to the mark."""
+        if name == "devices":
+            image = QPixmap(48, 48)
+            image.fill(Qt.GlobalColor.transparent)
+            pen = QPainter(image)
+            pen.setRenderHint(QPainter.RenderHint.Antialiasing)
+            pen.setPen(QPen(QColor(WHITE), 3))
+            pen.drawRoundedRect(3, 7, 42, 28, 5, 5)
+            pen.drawLine(24, 35, 24, 42)
+            pen.drawLine(14, 42, 34, 42)
+            pen.end()
+            return QIcon(image)
         return get_icon(name, size) or get_icon("logo", size)
 
     def _render(self, btn, collapsed):
@@ -225,14 +243,14 @@ class CollapsibleSidebar(QFrame):
         active = btn.isChecked()
 
         if collapsed:
-            icon = get_icon_tinted(icon_name, 20, QColor(BLACK if active else WHITE)) or self._nav_icon(icon_name, 20)
+            icon = get_icon_tinted(icon_name, 20, QColor(WHITE if active else "#B3B2BB")) or self._nav_icon(icon_name, 20)
             if icon is not None:
                 btn.setIcon(icon)
                 btn.setIconSize(QSize(20, 20))
                 btn.setText("")
             btn.setStyleSheet(self._style(True, active))
         else:
-            icon = get_icon_tinted(icon_name, 18, QColor(BLACK if active else WHITE)) or self._nav_icon(icon_name, 18)
+            icon = get_icon_tinted(icon_name, 18, QColor(WHITE if active else "#B3B2BB")) or self._nav_icon(icon_name, 18)
             if icon is not None:
                 btn.setIcon(icon)
                 btn.setIconSize(QSize(18, 18))
@@ -245,15 +263,15 @@ class CollapsibleSidebar(QFrame):
         padding = "0" if collapsed else "0 12px"
         align = "center" if collapsed else "left"
         bg = "transparent"
-        fg = BLACK if active else "#8C8C8C"
-        weight = "800" if active else "600"
-        fs = "17px" if collapsed else "12px"
+        fg = WHITE if active else "#B3B2BB"
+        weight = "600" if active else "500"
+        fs = "17px" if collapsed else "14px"
         hover_bg = "transparent" if active else SURFACE
-        hover_fg = BLACK if active else WHITE
+        hover_fg = WHITE
         return f"""
             QPushButton {{
                 background-color: {bg}; color: {fg};
-                border: none; padding: {padding};
+                border: none; border-radius: 16px; padding: {padding};
                 font-size: {fs}; font-weight: {weight};
                 letter-spacing: 0px; text-align: {align};
             }}

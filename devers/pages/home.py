@@ -5,7 +5,7 @@ import time
 from PyQt6.QtCore import (QDate, QDateTime, QLocale, Qt, QThreadPool, QTimer,
                           pyqtSignal)
 from PyQt6.QtGui import (QColor, QFont, QFontMetrics, QLinearGradient, QPainter,
-                         QPixmap)
+                         QPixmap, QRadialGradient)
 from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMenu, QPushButton,
                              QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
@@ -13,9 +13,9 @@ from ..covers import CoverLoader
 from ..i18n import L
 from ..paths import VERSION
 from ..theme import (BLACK, LINE, SURFACE_2, SURFACE_3, TEXT_MUTED, TEXT_FAINT,
-                     WHITE, draw_corner_ticks, menu_stylesheet,
+                     WHITE, round_card, menu_stylesheet,
                      primary_button_style)
-from ..utils import clock_time, human_size, human_time
+from ..utils import get_icon_tinted, clock_time, human_size, human_time
 from ..widgets.cards import BADGE_LABELS, CoverImage
 from ..widgets.page import Page
 
@@ -40,7 +40,7 @@ class HeroBanner(QFrame):
     def __init__(self):
         super().__init__()
         self.setObjectName("Hero")
-        self.setFixedHeight(340)
+        self.setFixedHeight(298)
         self.setMinimumWidth(360)
         self._pixmap = None
         self._scaled_cover = None
@@ -58,13 +58,13 @@ class HeroBanner(QFrame):
         top = QHBoxLayout()
         top.setSpacing(10)
         self.eyebrow = QLabel("")
-        self.eyebrow.setObjectName("Eyebrow")
+        self.eyebrow.setStyleSheet("font-size: 13px; color: #DDDBE4;")
         top.addWidget(self.eyebrow)
         top.addStretch()
         self.chip = QLabel("")
         self.chip.setStyleSheet(
             "color: #FFFFFF; border: 1px solid rgba(255,255,255,120);"
-            "padding: 4px 9px; font-size: 9px; font-weight: 800; letter-spacing: 2px;"
+            "padding: 5px 12px; border-radius: 12px; font-size: 11px; font-weight: 600;"
             "background-color: rgba(0,0,0,170);"
         )
         top.addWidget(self.chip)
@@ -79,7 +79,7 @@ class HeroBanner(QFrame):
         root.addSpacing(6)
 
         self.meta = QLabel("")
-        self.meta.setStyleSheet("color: #B4B4B4; font-size: 11px; letter-spacing: 1px;")
+        self.meta.setStyleSheet("color: #B4B4B4; font-size: 13px;")
         root.addWidget(self.meta)
         root.addSpacing(18)
 
@@ -221,6 +221,7 @@ class HeroBanner(QFrame):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        round_card(self, 22)
         self._update_elided()
 
     # -- painting --------------------------------------------------------
@@ -263,17 +264,28 @@ class HeroBanner(QFrame):
             painter.drawText(rect, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
                              "✦")
 
-        painter.setPen(QColor(LINE))
-        painter.drawRect(rect.adjusted(0, 0, -1, -1))
-        draw_corner_ticks(painter, rect.adjusted(7, 7, -8, -8), color=TEXT_FAINT, size=12)
+        # Aurora and a tapering pixel field on the artwork side.
+        w, h = rect.width(), rect.height()
+        for x, color in [(0.69, "#6050FF"), (0.92, "#C446FF")]:
+            glow = QRadialGradient(w*x, h*1.14, h*0.98)
+            glow.setColorAt(0, QColor(color))
+            glow.setColorAt(1, QColor(0, 0, 0, 0))
+            painter.fillRect(rect, glow)
+        for col in range(min(32, w // 24)):
+            for row in range(10):
+                if (col*13 + row*7 + row*col) % 31 > col + row*2:
+                    painter.fillRect(w-12-col*9, h-12-row*9, 4, 4, QColor(255,255,255,95-row*8))
+        painter.setPen(QColor("#414047"))
+        painter.drawRoundedRect(rect.adjusted(0, 0, -1, -1), 22, 22)
         painter.end()
 
 
 class StatTile(QFrame):
-    def __init__(self, caption):
+    def __init__(self, caption, icon="library"):
         super().__init__()
         self.setObjectName("StatTile")
-        self.setFixedHeight(84)
+        self.setStyleSheet("QFrame#StatTile { background-color: #19191D; } QLabel { background: transparent; }")
+        self.setFixedHeight(100)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 10, 16, 10)
         layout.setSpacing(2)
@@ -281,9 +293,18 @@ class StatTile(QFrame):
         self.value.setObjectName("BigNumber")
         self.caption = QLabel(caption)
         self.caption.setObjectName("Eyebrow")
+        row = QHBoxLayout()
+        self.caption.setStyleSheet(f"font-size: 13px; color: {TEXT_MUTED};")
+        row.addWidget(self.caption)
+        row.addStretch()
+        mark = QLabel()
+        symbol = get_icon_tinted(icon, 17, QColor("#BEBACB"))
+        if symbol:
+            mark.setPixmap(symbol.pixmap(17, 17))
+        row.addWidget(mark)
+        layout.addLayout(row)
         layout.addStretch()
         layout.addWidget(self.value)
-        layout.addWidget(self.caption)
 
     def set_value(self, text):
         self.value.setText(str(text))
@@ -296,11 +317,14 @@ class RecentTile(QFrame):
         super().__init__()
         self.key = key
         self.setObjectName("RecentTile")
-        self.setFixedSize(158, 132)
+        self.setMinimumWidth(210)
+        self.setFixedHeight(192)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAccessibleName(meta.get("name", key))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setStyleSheet(
-            f"QFrame#RecentTile {{ background-color: {BLACK}; border: 1px solid {LINE}; }}"
-            f"QFrame#RecentTile:hover {{ border: 1px solid {WHITE}; }}"
+            f"QFrame#RecentTile {{ border-radius: 16px; background-color: {SURFACE_2}; border: 1px solid {LINE}; }}"
+            f"QFrame#RecentTile:hover, QFrame#RecentTile:focus {{ border: 1px solid {WHITE}; }}"
         )
 
         layout = QVBoxLayout(self)
@@ -308,7 +332,10 @@ class RecentTile(QFrame):
         layout.setSpacing(0)
 
         self.cover = CoverImage()
-        self.cover.setFixedSize(156, 88)
+        self.cover.fill_landscape = True
+        self.cover.extend_background = True
+        self.cover.setFixedHeight(128)
+        self.cover.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.cover.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.cover.setStyleSheet(
             f"background-color: {SURFACE_3}; color: {TEXT_MUTED}; "
@@ -319,16 +346,17 @@ class RecentTile(QFrame):
 
         info = QWidget()
         il = QVBoxLayout(info)
-        il.setContentsMargins(9, 6, 9, 6)
+        il.setContentsMargins(16, 8, 16, 8)
         il.setSpacing(2)
         name = QLabel()
         name_text = meta.get("name", key)
-        fm = QFontMetrics(name.font())
-        name.setText(fm.elidedText(name_text, Qt.TextElideMode.ElideRight, 136))
+        self.title_label = name
+        name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        name.setTextFormat(Qt.TextFormat.PlainText)
         name.setToolTip(name_text)
-        name.setStyleSheet("color: #FFFFFF; font-size: 11px; font-weight: 700; background: transparent;")
+        name.setStyleSheet("color: #FFFFFF; font-size: 14px; font-weight: 600; background: transparent;")
         sub = QLabel(human_time(play_time) if play_time else L.t("library.not_played"))
-        sub.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 9px; background: transparent;")
+        sub.setStyleSheet(f"color: {TEXT_MUTED}; font-size: 12px; background: transparent;")
         il.addWidget(name)
         il.addWidget(sub)
         layout.addWidget(info)
@@ -343,6 +371,19 @@ class RecentTile(QFrame):
             loader = CoverLoader(key, meta.get("cover_path", ""), meta.get("cover_url", ""), data)
             loader.signals.loaded.connect(self._on_cover)
             QThreadPool.globalInstance().start(loader)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        round_card(self)
+        label = self.title_label
+        label.setText(label.fontMetrics().elidedText(label.toolTip(), Qt.TextElideMode.ElideRight,
+                                                     self.width() - 34))
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.details_requested.emit(self.key)
+            return
+        super().keyPressEvent(event)
 
     def _on_cover(self, key, image):
         if key != self.key or image.isNull():
@@ -517,7 +558,10 @@ class HomePage(Page):
         self.steam_btn.setFixedHeight(34)
         self.steam_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.steam_btn.clicked.connect(self.steam_requested)
-        self.web_btn = QPushButton("⌘  " + L.t("home.quick.web"))
+        self.web_btn = QPushButton(L.t("home.quick.web"))
+        web_icon = get_icon_tinted("web", 16, QColor(TEXT_MUTED))
+        if web_icon:
+            self.web_btn.setIcon(web_icon)
         self.web_btn.setObjectName("Ghost")
         self.web_btn.setFixedHeight(34)
         self.web_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -527,7 +571,8 @@ class HomePage(Page):
         # Keep the header quiet: folder/Steam live in a compact overflow menu.
         self.more_btn = QPushButton("⋯")
         self.more_btn.setObjectName("Ghost")
-        self.more_btn.setFixedSize(34, 34)
+        self.more_btn.setFixedSize(38, 36)
+        self.more_btn.setStyleSheet("QPushButton { padding: 0; font-size: 17px; } QPushButton::menu-indicator { image: none; }")
         self.more_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.more_btn.setToolTip(L.t("library.more"))
         more_menu = QMenu(self.more_btn)
@@ -554,10 +599,10 @@ class HomePage(Page):
         # --- stats ----------------------------------------------------------
         stats_row = QHBoxLayout()
         stats_row.setSpacing(12)
-        self.tile_games = StatTile(L.t("home.stats.games"))
-        self.tile_time = StatTile(L.t("home.stats.playtime"))
-        self.tile_favs = StatTile(L.t("home.stats.favorites"))
-        self.tile_disk = StatTile(L.t("home.stats.disk"))
+        self.tile_games = StatTile(L.t("home.stats.games"), "library")
+        self.tile_time = StatTile(L.t("home.stats.playtime"), "play")
+        self.tile_favs = StatTile(L.t("home.stats.favorites"), "star")
+        self.tile_disk = StatTile(L.t("home.stats.disk"), "folder")
         for tile in (self.tile_games, self.tile_time, self.tile_favs, self.tile_disk):
             stats_row.addWidget(tile, stretch=1)
         root.addLayout(stats_row)
@@ -570,12 +615,12 @@ class HomePage(Page):
         recent_col.setSpacing(8)
         recent_head = QHBoxLayout()
         recent_title = QLabel(L.t("home.recent"))
-        recent_title.setObjectName("SectionTitle")
+        recent_title.setStyleSheet("font-size: 19px; font-weight: 600;")
         recent_head.addWidget(recent_title)
         recent_head.addStretch()
         self.see_all_btn = QPushButton(L.t("home.see_all") + "  →")
         self.see_all_btn.setObjectName("Ghost")
-        self.see_all_btn.setFixedHeight(26)
+        self.see_all_btn.setFixedHeight(32)
         self.see_all_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.see_all_btn.clicked.connect(self.see_all_requested)
         self.see_all_btn.setVisible(True)
@@ -583,8 +628,8 @@ class HomePage(Page):
         recent_col.addLayout(recent_head)
 
         self.recent_scroll = QScrollArea()
-        self.recent_scroll.setWidgetResizable(False)
-        self.recent_scroll.setFixedHeight(142)
+        self.recent_scroll.setWidgetResizable(True)
+        self.recent_scroll.setFixedHeight(204)
         self.recent_scroll.setFrameShape(QFrame.Shape.NoFrame)
         self.recent_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.recent_scroll.setStyleSheet(
@@ -598,8 +643,8 @@ class HomePage(Page):
         self.recent_host.setStyleSheet("background: transparent;")
         self.recent_layout = QHBoxLayout(self.recent_host)
         self.recent_layout.setContentsMargins(0, 0, 0, 0)
-        self.recent_layout.setSpacing(10)
-        self.recent_layout.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self.recent_layout.setSpacing(14)
+        self.recent_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self.recent_scroll.setWidget(self.recent_host)
         recent_col.addWidget(self.recent_scroll)
 
@@ -754,11 +799,12 @@ class HomePage(Page):
         for key in keys:
             tile = RecentTile(key, self.manifests[key], play_times.get(key, 0))
             tile.details_requested.connect(self.details_requested)
-            self.recent_layout.addWidget(tile)
+            self.recent_layout.addWidget(tile, 1)
 
-        count = len(keys)
-        self.recent_host.setFixedSize(
-            max(150, count * 158 + max(0, count - 1) * 10), 134)
+        if len(keys) == 1:
+            self.recent_layout.addStretch(1)
+        self.recent_scroll.setVisible(bool(keys))
+        self.recent_host.setMinimumWidth(max(0, len(keys) * 224 - 14))
 
     # -- live session -----------------------------------------------------
     def set_now_playing(self, key, started_at=None):

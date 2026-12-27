@@ -10,6 +10,14 @@
 
 Windows / Linux / macOS · [下载](https://github.com/Made-by-One/Devers-Launcher/releases/latest) · [打开网站](https://made-by-one.github.io/)
 
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Devers Launcher" width="960">
+</p>
+
+**[更新说明 · 2.0.1](docs/release-2.0.1.md)**
+
+在首页继续上次的游戏、查看游玩时长或浏览最近玩过的游戏。按 Tab 选择游戏，再按 Enter 打开详情。
+
 ## 功能
 
 - 本地游戏、Steam 导入、DVP/ZIP 压缩包和可执行文件。

@@ -10,6 +10,14 @@
 
 Windows / Linux / macOS · [Скачать](https://github.com/Made-by-One/Devers-Launcher/releases/latest) · [Открыть сайт](https://made-by-one.github.io/)
 
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Devers Launcher" width="960">
+</p>
+
+**[Что нового · 2.0.1](docs/release-2.0.1.md)**
+
+Продолжайте игру с главной страницы. Здесь видны время в игре и недавние запуски. Чтобы открыть карточку без мыши, выберите её клавишей Tab и нажмите Enter.
+
 ## Возможности
 
 - Локальные игры, импорт Steam, архивы DVP/ZIP и исполняемые файлы.

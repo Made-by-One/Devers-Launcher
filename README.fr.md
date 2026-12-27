@@ -10,6 +10,14 @@ Une bibliothèque locale de jeux pour Windows, Linux et macOS, avec gestion facu
 
 Windows / Linux / macOS · [Télécharger](https://github.com/Made-by-One/Devers-Launcher/releases/latest) · [Ouvrir le site](https://made-by-one.github.io/)
 
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Devers Launcher" width="960">
+</p>
+
+**[Nouveautés · 2.0.1](docs/release-2.0.1.md)**
+
+Reprenez votre partie et consultez votre temps de jeu depuis l’accueil. Sélectionnez un jeu récent avec Tab et ouvrez sa fiche avec Entrée.
+
 ## Fonctionnalités
 
 - Jeux locaux, importation Steam, archives DVP/ZIP et exécutables.

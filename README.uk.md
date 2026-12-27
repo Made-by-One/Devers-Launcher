@@ -10,6 +10,14 @@
 
 Windows / Linux / macOS · [Завантажити](https://github.com/Made-by-One/Devers-Launcher/releases/latest) · [Відкрити сайт](https://made-by-one.github.io/)
 
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Devers Launcher" width="960">
+</p>
+
+**[Що нового · 2.0.1](docs/release-2.0.1.md)**
+
+Повертайтеся до останньої гри та переглядайте час у грі на головній сторінці. Виберіть недавню гру клавішею Tab і натисніть Enter.
+
 ## Можливості
 
 - Локальні ігри, імпорт Steam, архіви DVP/ZIP і виконувані файли.
